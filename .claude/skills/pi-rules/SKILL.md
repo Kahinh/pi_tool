@@ -9,7 +9,7 @@ description: Règle de la confusion (PI) du Comte Harebourg dans pi_tool — tra
 
 - Données : `resources/pi_rules.json` (`validated: true`, source Pifus citée, validée par l'utilisateur le 2026-11-29). Recherche et citations : `docs/research/pi_rules.md`.
 - Si `validated` passe à `false` ou si le fichier est illisible : **aucune case à viser** n'est affichée, message « règle PI non validée ». Jamais de valeur devinée ni de repli « par défaut ».
-- Ne jamais modifier une tranche de mémoire ou d'après un forum : seulement d'après une source citée ou une observation en jeu (`docs/research/pi_observations.csv`), avec l'accord de l'utilisateur.
+- Ne jamais modifier une tranche de mémoire ou d'après un forum : seulement d'après une source citée ou une observation en jeu (issue décrivant la position, la cible, le % de PV et la case d'impact), avec l'accord de l'utilisateur.
 
 ## Règle
 

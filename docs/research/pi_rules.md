@@ -23,5 +23,5 @@ Guide Pifus : « Vos personnages subissent une confusion (Pi) à chaque début d
 - Confirmer chaque tranche et les valeurs pile sur les seuils (90/89, 75/74, 45/44, 30/29) dans Dofus Unity.
 - Le compteur de corps à corps : remis à zéro quand ? (Pifus le remet à zéro quand on déplace joueur ou cible.)
 
-## Protocole
-Pour chaque test en combat : une ligne dans `pi_observations.csv` (cellule joueur, PV %, cellule cliquée, cellule d'impact).
+## Vérification en jeu
+Checklist dans `docs/recette.md` (une position par tranche, valeurs pile sur les seuils, un coup au CàC). Un écart observé devient une issue, avec la position du joueur, la cible, le % de PV et la case d'impact.
