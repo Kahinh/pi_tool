@@ -5,6 +5,16 @@ import react from '@vitejs/plugin-react';
 // Configuration adaptée à Tauri 2 : port fixe, pas d'écran d'erreur masquant les logs Rust.
 export default defineConfig({
   plugins: [react()],
+  // Preact à la place de React (même API par preact/compat) : paquet ~10 fois plus léger.
+  resolve: {
+    alias: {
+      'react-dom/client': 'preact/compat/client',
+      'react-dom': 'preact/compat',
+      'react/jsx-runtime': 'preact/jsx-runtime',
+      'react/jsx-dev-runtime': 'preact/jsx-dev-runtime',
+      react: 'preact/compat',
+    },
+  },
   clearScreen: false,
   server: {
     port: 1420,

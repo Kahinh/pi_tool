@@ -1,6 +1,6 @@
 # CLAUDE.md — pi_tool
 
-Petite application Windows (Tauri 2 + Rust + React/TypeScript/Vite), **toujours au premier plan**, pour le combat du Comte Harebourg (Dofus) : l'utilisateur place à la main son personnage et les ennemis sur la carte isométrique, règle son % de PV, et l'outil affiche, pour chaque ennemi numéroté, la case où lancer le sort pour que la confusion (PI) le fasse tomber sur lui. Dépôt **public**. Aucune interaction avec le jeu.
+Petite application Windows (Tauri 2 + Rust + TypeScript/Vite ; composants écrits en React, servis par **Preact** via les alias de `vite.config.ts`), **toujours au premier plan**, pour le combat du Comte Harebourg (Dofus) : l'utilisateur place à la main son personnage et les ennemis sur la carte isométrique, règle son % de PV, et l'outil affiche, pour chaque ennemi numéroté, la case où lancer le sort pour que la confusion (PI) le fasse tomber sur lui. Dépôt **public**. Aucune interaction avec le jeu.
 
 Référence : les **invariants** ci-dessous, puis les skills (`.claude/skills/`), les issues GitHub (roadmap) et le [README](README.md) (comportement visible). En cas de doute, les invariants priment. L'ancienne version Python/Qt (overlay, vision, OCR) est abandonnée : elle reste dans l'historique (commit `1fb09ab`).
 
