@@ -11,3 +11,4 @@ Contrôles manuels sur l'application **installée** (Windows réel, Dofus ouvert
 - [ ] Icône de notification : clic gauche affiche / masque ; menu Afficher, Quitter.
 - [ ] Second lancement : la fenêtre existante revient au premier plan, pas de deuxième instance.
 - [ ] Cliquer dans la fenêtre : Dofus perd-il le focus clavier ? (noter le résultat)
+- [ ] Menu de notification « Ne pas prendre le focus du jeu (expérimental) » coché : un clic gauche, un clic droit et la molette dans la fenêtre agissent sur la carte, Dofus garde le focus clavier, la barre de titre déplace toujours la fenêtre. Si tout fonctionne, en faire le comportement par défaut (#24).

@@ -6,7 +6,7 @@ Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte H
 
 ## Utilisation (V1-lite, en cours)
 
-- **Ctrl+Alt+H** : afficher / masquer la fenêtre (elle garde sa position et son contenu). Icône dans la zone de notification : afficher, quitter.
+- **Ctrl+Alt+H** : afficher / masquer la fenêtre (elle garde sa position, sa taille et son contenu). Icône dans la zone de notification : clic = afficher / masquer ; menu Afficher, « Ne pas prendre le focus du jeu (expérimental) », Quitter.
 - Glisser la barre de titre pour la poser dans un coin, à côté du combat.
 - *À venir* : carte isométrique, zoom à la molette, clic gauche = moi (bleu), clic droit = ennemi (rouge, numéroté), slider de PV, cases à viser numérotées (jaune), Reset.
 
