@@ -1,6 +1,6 @@
 # pi_tool
 
-Windows overlay for Dofus Unity, Comte Harebourg fight: shows, per enemy, the cell to aim at so the PI-transformed spell lands on it. Roadmap = GitHub issues. **Current priority: V1-lite #23 (H1–H5 = #24–#28)** — small pinned always-on-top window, manual placement (left click = player, right click = enemies), HP slider → numbered target cells; no capture/vision. Earlier V1 overlay/V2 vision (#1, #2) done and parked; automatic V3 (#3) postponed.
+Windows overlay for Dofus Unity, Comte Harebourg fight: shows, per enemy, the cell to aim at so the PI-transformed spell lands on it. Roadmap = GitHub issues. **Next: V0 #29 (#30–#32)** = switch to Tauri 2 + React/TS (same stack, skills, agents, hooks, CI as `Kahinh/map_traveller`), archive this Python code (tag `python-archive`). **Then V1-lite #23 (#24–#28, #33)**: small movable always-on-top window, manual placement (left click = player, right click = enemies), wheel zoom, HP slider → numbered target cells. Overlay/vision/OCR removed for now.
 
 ## Hard rules
 - Visual analysis only: screen capture + overlay. NO input automation, NO memory reading, NO packet sniffing. Overlay must be click-through and never take focus.
