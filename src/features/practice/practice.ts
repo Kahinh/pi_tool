@@ -1,0 +1,135 @@
+// Mode Practice (issue #34) : situations tirées au hasard, toujours jouables, et suivi d'une
+// série. Pur : le hasard vient d'un générateur passé en paramètre (graine pour les tests).
+import { cellKey, rotateAround, sameCell, type Cell } from '../grid';
+import { isFloor, tileKind, type ArenaMap } from '../map';
+import { totalQuarterTurns, type PiRules } from '../pi';
+
+export type Rng = () => number;
+
+/** Générateur pseudo-aléatoire reproductible (mulberry32). */
+export function seededRng(seed: number): Rng {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const pick = <T>(rng: Rng, items: readonly T[]): T => items[Math.floor(rng() * items.length)]!;
+const int = (rng: Rng, min: number, max: number) => min + Math.floor(rng() * (max - min + 1));
+
+/** Distance en cases (déplacement orthogonal, comme la portée dans Pifus). */
+export const distance = (a: Cell, b: Cell): number => Math.abs(a.r - b.r) + Math.abs(a.c - b.c);
+
+/** Même ligne, même colonne ou même diagonale de la grille. */
+export const isAligned = (a: Cell, b: Cell): boolean => {
+  const dr = Math.abs(a.r - b.r);
+  const dc = Math.abs(a.c - b.c);
+  return dr === 0 || dc === 0 || dr === dc;
+};
+
+/**
+ * Ligne de vue approchée, même tracé que Pifus (Bresenham sur les cases) : bloquée si une case
+ * intermédiaire est un obstacle. Sert seulement à écarter les situations injouables.
+ */
+export function hasLineOfSight(map: ArenaMap, from: Cell, to: Cell): boolean {
+  let { r, c } = from;
+  const dr = Math.abs(to.r - r);
+  const dc = Math.abs(to.c - c);
+  const sr = r < to.r ? 1 : -1;
+  const sc = c < to.c ? 1 : -1;
+  let err = dr - dc;
+  while (r !== to.r || c !== to.c) {
+    const e2 = 2 * err;
+    if (e2 > -dc) {
+      err -= dc;
+      r += sr;
+    }
+    if (e2 < dr) {
+      err += dr;
+      c += sc;
+    }
+    if ((r !== to.r || c !== to.c) && tileKind(map, { r, c }) === 'obstacle') return false;
+  }
+  return true;
+}
+
+export type Difficulty = 'short' | 'long' | 'advanced';
+
+/** Difficulté progressive selon la série en cours (comme l'entraînement de Pifus). */
+export const difficultyFor = (streak: number): Difficulty => (streak < 3 ? 'short' : streak < 6 ? 'long' : 'advanced');
+
+const DISTANCE: Record<Difficulty, [number, number]> = { short: [2, 4], long: [5, 10], advanced: [2, 14] };
+
+export interface Situation {
+  readonly player: Cell;
+  readonly target: Cell;
+  readonly hp: number;
+  /** Case à cliquer pour toucher la cible. */
+  readonly answer: Cell;
+}
+
+/** % de PV tiré dans une tranche au hasard ; une fois sur trois, pile sur une borne de tranche. */
+function drawHp(rules: PiRules, rng: Rng): number {
+  const b = pick(rng, rules.brackets);
+  return rng() < 1 / 3 ? pick(rng, [b.min, b.max]) : int(rng, b.min, b.max);
+}
+
+/**
+ * Situation jouable : joueur, cible et réponse sur des cases jouables distinctes, lignes de vue
+ * dégagées (joueur → cible, joueur → réponse, cible → réponse), distance selon la difficulté
+ * (cible alignée sauf en « advanced »). `null` si rien n'est trouvé (carte vide…).
+ */
+export function generateSituation(map: ArenaMap, rules: PiRules, rng: Rng, difficulty: Difficulty): Situation | null {
+  const floor = map.cells.filter((c) => isFloor(map, c));
+  if (floor.length < 2) return null;
+  const [minD, maxD] = DISTANCE[difficulty];
+  for (let attempt = 0; attempt < 5000; attempt++) {
+    const player = pick(rng, floor);
+    const target = pick(rng, floor);
+    const d = distance(player, target);
+    if (d < minD || d > maxD || sameCell(player, target)) continue;
+    if (difficulty !== 'advanced' && !isAligned(player, target)) continue;
+    const hp = drawHp(rules, rng);
+    const q = totalQuarterTurns(rules, hp, 0);
+    if (q === null) continue;
+    const answer = rotateAround(target, player, q);
+    if (!isFloor(map, answer) || sameCell(answer, target)) continue;
+    if (!hasLineOfSight(map, player, target) || !hasLineOfSight(map, player, answer)) continue;
+    if (!hasLineOfSight(map, target, answer)) continue;
+    return { player, target, hp, answer };
+  }
+  return null;
+}
+
+export interface PracticeStats {
+  readonly correct: number;
+  readonly wrong: number;
+  readonly streak: number;
+  readonly bestStreak: number;
+  /** Temps total des bonnes réponses (ms), pour la moyenne. */
+  readonly correctMs: number;
+}
+
+export const EMPTY_STATS: PracticeStats = { correct: 0, wrong: 0, streak: 0, bestStreak: 0, correctMs: 0 };
+
+export function recordAnswer(stats: PracticeStats, ok: boolean, ms: number): PracticeStats {
+  if (!ok) return { ...stats, wrong: stats.wrong + 1, streak: 0 };
+  const streak = stats.streak + 1;
+  return {
+    correct: stats.correct + 1,
+    wrong: stats.wrong,
+    streak,
+    bestStreak: Math.max(stats.bestStreak, streak),
+    correctMs: stats.correctMs + Math.max(0, ms),
+  };
+}
+
+/** Temps moyen d'une bonne réponse, en secondes (null avant la première). */
+export const averageSeconds = (s: PracticeStats): number | null => (s.correct ? s.correctMs / s.correct / 1000 : null);
+
+/** Clé stable d'une situation (évite de reproposer deux fois de suite la même). */
+export const situationKey = (s: Situation): string => `${cellKey(s.player)}>${cellKey(s.target)}@${s.hp}`;

@@ -8,7 +8,7 @@ Référence : les **invariants** ci-dessous, puis les skills (`.claude/skills/`)
 
 - **V0** #29 : socle Tauri (#30), harness Claude (#31), CI Windows + `.exe` (#32 ; la mise à jour automatique est mise de côté pour l'instant).
 - **V1-lite** #23 : fenêtre épinglée + raccourci (#24), carte iso + survol (#25), zoom molette (#33), placement clic gauche / droit + Reset (#26), slider PV → déviation (#27), cases à viser numérotées (#28).
-- Plus tard : mode Practice (#34), mise à jour automatique (#32).
+- Mode Practice (#34). Plus tard : mise à jour automatique (#32).
 
 ## Commandes
 
@@ -32,7 +32,8 @@ src/features/grid/     # PUR : cases (r, c) au format Pifus, projection iso et i
 src/features/map/      # PUR : lecture et validation de resources/maps/harebourg.json (H2)
 src/features/placement/# PUR : joueur / ennemis numérotés, clic gauche / droit, Reset (H3)
 src/features/pi/       # PUR : tranches de PV, cases à viser (H4, H5)
-src/components/        # React : rendu et interactions uniquement (TitleBar, carte, contrôles)
+src/features/practice/ # PUR : situations jouables au hasard (graine), ligne de vue façon Pifus, score / série (#34)
+src/components/        # React : rendu et interactions uniquement (TitleBar + onglets, MapView, Controls, Practice)
 src/app/               # App : état et composition
 src/lib/tauri/         # pont système (fenêtre) avec repli navigateur ; env.ts (IS_TAURI)
 src/styles/            # tokens.css (seule source des couleurs), app.css

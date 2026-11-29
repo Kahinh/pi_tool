@@ -21,3 +21,9 @@ Contrôles manuels sur l'application **installée** (Windows réel, Dofus ouvert
 - [ ] En combat, pour 3 ou 4 positions et chaque tranche de PV (dont 90/89, 75/74, 45/44, 30/29), le sort lancé sur la case jaune touche l'ennemi du même numéro.
 - [ ] Avec un coup reçu au corps à corps (CàC + 1), même vérification.
 - [ ] Molette : zoom fluide, case sous la souris fixe, numéros lisibles ; à 150 % de mise à l'échelle Windows aussi.
+
+## Practice (#34)
+
+- [ ] Onglet Practice : une situation s'affiche, le chronomètre tourne ; une bonne réponse passe à la suivante, une mauvaise révèle la bonne case.
+- [ ] Le record de série reste après relance de l'application.
+- [ ] Revenir sur Combat : les cases placées et le zoom sont toujours là.

@@ -69,6 +69,82 @@ input {
   background: var(--pt-danger);
 }
 
+/* Onglets */
+.tabs {
+  display: flex;
+  gap: 2px;
+  margin-right: var(--pt-space-2);
+}
+
+.tabs__tab {
+  height: 20px;
+  padding: 0 var(--pt-space-2);
+  border: 0;
+  border-radius: var(--pt-radius);
+  background: transparent;
+  color: var(--pt-text-muted);
+  font-size: var(--pt-font-size-sm);
+  cursor: pointer;
+}
+
+.tabs__tab:hover:not(:disabled) {
+  color: var(--pt-text);
+}
+
+.tabs__tab--active {
+  background: var(--pt-border);
+  color: var(--pt-text);
+}
+
+.tabs__tab:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.mode {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.mode[hidden] {
+  display: none;
+}
+
+/* Practice */
+.practice-bar__hp {
+  font-size: 16px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.practice-bar__time {
+  min-width: 5ch;
+  color: var(--pt-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-bar__score {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--pt-font-size-sm);
+  color: var(--pt-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-bar__good {
+  color: var(--pt-good);
+}
+
+.practice-bar__bad {
+  color: var(--pt-bad);
+}
+
 /* Contrôles */
 .controls {
   display: flex;

@@ -17,6 +17,10 @@ Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte H
 - **Ctrl+Alt+H** (modifiable) : afficher / masquer la fenêtre ; elle garde sa position, sa taille et son contenu. Icône de la zone de notification : clic = afficher / masquer ; menu Afficher, Raccourci (Ctrl+Alt+H, Ctrl+Shift+H, Alt+H, F8, F9, F10), « Ne pas prendre le focus du jeu », Quitter. Ces choix sont mémorisés.
 - Glisser la barre de titre pour la poser dans un coin, à côté du combat.
 
+## Mode Practice
+
+Onglet **Practice** dans la barre de titre : une situation tirée au hasard (moi en bleu, une cible en rouge, un % de PV) ; cliquer la case où lancer le sort. Juste : case verte et situation suivante. Faux : mon clic cerclé d'orange, la bonne case en jaune un instant. Chronomètre par situation, score, série et record (gardé sur la machine), temps moyen ; ↺ recommence la série. Les situations sont toujours jouables (cases existantes, lignes de vue dégagées) et s'allongent avec la série ; les PV tombent souvent pile sur les seuils. Les deux onglets gardent leur état.
+
 ## Données
 
 - Carte et règle PI : reprises du simulateur **Pifus** d'Ioptimisation (https://pifus.ioptimisation.fr/), sources citées dans `resources/` et `docs/research/pi_rules.md`.

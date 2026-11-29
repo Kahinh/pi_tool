@@ -42,8 +42,8 @@ interface Props {
   onHover?: (cell: Cell | null) => void;
   /** Retour d'un clic (mode Practice) : case verte (juste) ou rouge (faux). */
   feedback?: { cell: Cell; ok: boolean } | null;
-  /** Numéros sur les ennemis (faux en Practice : un seul ennemi). */
-  showEnemyNumbers?: boolean;
+  /** Numéros sur les ennemis et les cases à viser (faux en Practice : une seule cible). */
+  numbered?: boolean;
 }
 
 /** Fond de carte : dépend seulement de la carte (mémoïsé, ~300 polygones). */
@@ -82,7 +82,7 @@ export function MapView({
   onRightClick,
   onHover,
   feedback = null,
-  showEnemyNumbers = true,
+  numbered = true,
 }: Props) {
   const box = useMemo(() => cellsBox(map.cells, TILE)!, [map]);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -192,14 +192,14 @@ export function MapView({
                 a.status === 'ok' && (
                   <g key={`aim-${a.n}`} data-aim={a.n}>
                     {diamond(a.aim, 'cell-target')}
-                    {label(a.aim, a.n, 'cell-label--target')}
+                    {numbered && label(a.aim, a.n, 'cell-label--target')}
                   </g>
                 ),
             )}
             {placement.enemies.map((cell, i) => (
               <g key={`enemy-${cellKey(cell)}`} data-enemy={i + 1}>
                 {diamond(cell, 'cell-enemy')}
-                {showEnemyNumbers && label(cell, i + 1, '')}
+                {numbered && label(cell, i + 1, '')}
               </g>
             ))}
             {placement.player && <g data-player>{diamond(placement.player, 'cell-player')}</g>}

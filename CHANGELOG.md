@@ -10,4 +10,7 @@ Les numéros entre parenthèses renvoient aux issues du dépôt.
 - Placement : clic gauche = moi, clic droit = ennemis numérotés, Reset (#26).
 - Slider de PV, déviation affichée, compteur de coups au corps à corps (#27).
 - Cases à viser numérotées, « hors carte » et cases occupées signalés (#28).
-- Option « Ne pas prendre le focus du jeu (expérimental) » dans la zone de notification (#24).
+- Raccourci modifiable et option « Ne pas prendre le focus du jeu », mémorisés (#24).
+- Coordonnées de la case survolée (#25), saisie directe des PV et déviation totale compacte (#27).
+- Mode Practice : situations jouables au hasard, chronomètre, score, série et record (#34).
+- Interface servie par Preact : page 10 fois plus légère.

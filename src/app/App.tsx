@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Controls } from '../components/Controls';
 import { MapView } from '../components/MapView';
-import { TitleBar } from '../components/TitleBar';
+import { Practice } from '../components/Practice';
+import { TitleBar, type Mode } from '../components/TitleBar';
 import type { Cell } from '../features/grid';
 import { isFloor, tileKind } from '../features/map';
 import { aimCells, deviationLabel, totalQuarterTurns } from '../features/pi';
@@ -13,6 +14,7 @@ export function App() {
   const [hp, setHp] = useState(100);
   const [melee, setMelee] = useState(0);
   const [hover, setHover] = useState<Cell | null>(null);
+  const [mode, setMode] = useState<Mode>('helper');
 
   const map = MAP.ok ? MAP.map : null;
   const rules = RULES.ok && RULES.rules.validated ? RULES.rules : null;
@@ -33,7 +35,14 @@ export function App() {
 
   return (
     <div className="app">
-      <TitleBar />
+      <TitleBar mode={mode} onMode={setMode} practiceAvailable={!!(map?.validated && rules)} />
+      {/* Les deux modes restent montés : chacun garde son état (cases, zoom) quand on change d'onglet. */}
+      {map && rules && map.validated && (
+        <div className="mode" hidden={mode !== 'practice'}>
+          <Practice map={map} rules={rules} active={mode === 'practice'} />
+        </div>
+      )}
+      <div className="mode" hidden={mode !== 'helper'}>
       <Controls
         hp={hp}
         onHp={setHp}
@@ -71,6 +80,7 @@ export function App() {
           </span>
         )}
       </footer>
+      </div>
     </div>
   );
 }
