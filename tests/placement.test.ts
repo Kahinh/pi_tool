@@ -16,12 +16,10 @@ describe('clic gauche : le joueur', () => {
     p = leftClick(p, B, true);
     expect(p.player).toBeNull();
   });
-  it('sur un ennemi : la case devient le joueur, l’ennemi est retiré', () => {
+  it('sur un ennemi : rien (clic de travers sans effet)', () => {
     let p = rightClick(EMPTY_PLACEMENT, A, true);
     p = rightClick(p, B, true);
-    p = leftClick(p, A, true);
-    expect(p.player).toEqual(A);
-    expect(p.enemies).toEqual([B]);
+    expect(leftClick(p, A, true)).toBe(p);
   });
   it('case non jouable : rien ne change', () => {
     const p = leftClick(EMPTY_PLACEMENT, A, false);
@@ -36,11 +34,9 @@ describe('clic droit : les ennemis', () => {
     p = rightClick(p, A, true);
     expect(p.enemies).toEqual([]);
   });
-  it('sur le joueur : la case devient un ennemi, le joueur est retiré', () => {
-    let p = leftClick(EMPTY_PLACEMENT, A, true);
-    p = rightClick(p, A, true);
-    expect(p.player).toBeNull();
-    expect(p.enemies).toEqual([A]);
+  it('sur le joueur : rien (clic de travers sans effet)', () => {
+    const p = leftClick(EMPTY_PLACEMENT, A, true);
+    expect(rightClick(p, A, true)).toBe(p);
   });
   it('case non jouable : rien ne change', () => {
     const start: Placement = { player: A, enemies: [B] };

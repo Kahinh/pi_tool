@@ -83,8 +83,15 @@ function drawHp(rules: PiRules, rng: Rng): number {
  * dégagées (joueur → cible, joueur → réponse, cible → réponse), distance selon la difficulté
  * (cible alignée sauf en « advanced »). `null` si rien n'est trouvé (carte vide…).
  */
+const floorCache = new WeakMap<ArenaMap, Cell[]>();
+const floorCells = (map: ArenaMap): Cell[] => {
+  let floor = floorCache.get(map);
+  if (!floor) floorCache.set(map, (floor = map.cells.filter((c) => isFloor(map, c))));
+  return floor;
+};
+
 export function generateSituation(map: ArenaMap, rules: PiRules, rng: Rng, difficulty: Difficulty): Situation | null {
-  const floor = map.cells.filter((c) => isFloor(map, c));
+  const floor = floorCells(map);
   if (floor.length < 2) return null;
   const [minD, maxD] = DISTANCE[difficulty];
   for (let attempt = 0; attempt < 5000; attempt++) {

@@ -37,6 +37,46 @@ const writeBest = (n: number) => {
 };
 
 const seconds = (ms: number) => (ms / 1000).toFixed(1).replace('.', ',');
+/** Au-delà, le chronomètre s'arrête (« > 60 s ») : pas de minuteur qui tourne indéfiniment. */
+const CHRONO_CAP_MS = 60_000;
+
+/**
+ * Chronomètre de la situation : écrit directement dans le texte du span (aucun rendu React),
+ * 10 fois par seconde, seulement si `running`, page visible et moins de 60 s.
+ */
+function Chrono({ startedAt, running }: { startedAt: { current: number }; running: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (!running) {
+      el.textContent = '';
+      return;
+    }
+    let id = 0;
+    const tick = () => {
+      const ms = performance.now() - startedAt.current;
+      el.textContent = ms >= CHRONO_CAP_MS ? '> 60 s' : `${seconds(Math.max(0, ms))} s`;
+      if (ms >= CHRONO_CAP_MS) stop();
+    };
+    const start = () => {
+      if (!id && !document.hidden) id = window.setInterval(tick, 100);
+      tick();
+    };
+    const stop = () => {
+      window.clearInterval(id);
+      id = 0;
+    };
+    const onVisibility = () => (document.hidden ? stop() : start());
+    start();
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [running, startedAt]);
+  return <span ref={ref} className="practice-bar__time" title="Temps de cette situation" />;
+}
 
 interface Props {
   map: ArenaMap;
@@ -62,31 +102,26 @@ export function Practice({ map, rules, active }: Props) {
   const [feedback, setFeedback] = useState<{ cell: Cell; ok: boolean } | null>(null);
   // Début de la situation courante (ms) : écrit dans les effets, lu dans les gestionnaires.
   const startedAt = useRef(0);
-  const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
     startedAt.current = performance.now();
   }, [situation]);
-
-  // Chronomètre : seulement pendant une question, onglet visible.
+  const streakRef = useRef(0);
   useEffect(() => {
-    if (!active || feedback) return;
-    const id = window.setInterval(() => setElapsed(performance.now() - startedAt.current), 100);
-    return () => window.clearInterval(id);
-  }, [active, feedback]);
+    streakRef.current = stats.streak;
+  }, [stats.streak]);
 
   // Après un retour : situation suivante.
   useEffect(() => {
     if (!feedback) return;
     const id = window.setTimeout(
       () => {
-        setSituation((s) => next(stats.streak, s));
+        setSituation((s) => next(streakRef.current, s));
         setFeedback(null);
-        setElapsed(0);
       },
       feedback.ok ? OK_DELAY_MS : WRONG_DELAY_MS,
     );
     return () => window.clearTimeout(id);
-  }, [feedback, next, stats.streak]);
+  }, [feedback, next]);
 
   const answer = (cell: Cell) => {
     if (!situation || feedback) return;
@@ -104,7 +139,6 @@ export function Practice({ map, rules, active }: Props) {
     setStats(EMPTY_STATS);
     setFeedback(null);
     setSituation(next(0, null));
-    setElapsed(0);
   };
 
   const placement = useMemo(
@@ -112,8 +146,10 @@ export function Practice({ map, rules, active }: Props) {
     [situation],
   );
   // Mauvaise réponse : la bonne case est révélée en jaune.
-  const reveal: Aim[] =
-    situation && feedback && !feedback.ok ? [{ n: 1, enemy: situation.target, aim: situation.answer, status: 'ok' }] : [];
+  const reveal = useMemo<Aim[]>(
+    () => (situation && feedback && !feedback.ok ? [{ n: 1, enemy: situation.target, aim: situation.answer, status: 'ok' }] : []),
+    [situation, feedback],
+  );
   const avg = averageSeconds(stats);
 
   return (
@@ -122,9 +158,7 @@ export function Practice({ map, rules, active }: Props) {
         <span className="practice-bar__hp" data-testid="practice-hp">
           {situation ? `${situation.hp} %` : '—'}
         </span>
-        <span className="practice-bar__time" title="Temps de cette situation">
-          {feedback ? '' : `${seconds(elapsed)} s`}
-        </span>
+        <Chrono startedAt={startedAt} running={active && !feedback && !!situation} />
         <span
           className="practice-bar__score"
           data-testid="practice-score"

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { closeWindow, hideWindow } from '../lib/tauri/window';
 
 export type Mode = 'helper' | 'practice';
@@ -15,7 +16,7 @@ const TABS: { mode: Mode; label: string }[] = [
 ];
 
 /** Barre de titre maison (fenêtre sans décorations) : glisser pour déplacer, onglets, masquer, quitter. */
-export function TitleBar({ mode, onMode, practiceAvailable }: Props) {
+export const TitleBar = memo(function TitleBar({ mode, onMode, practiceAvailable }: Props) {
   return (
     <header className="titlebar" data-tauri-drag-region>
       <span className="titlebar__name" data-tauri-drag-region>
@@ -45,4 +46,4 @@ export function TitleBar({ mode, onMode, practiceAvailable }: Props) {
       </div>
     </header>
   );
-}
+});

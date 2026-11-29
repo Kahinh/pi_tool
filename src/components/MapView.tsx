@@ -74,7 +74,32 @@ const Floor = memo(function Floor({ map }: { map: ArenaMap }) {
   );
 });
 
-export function MapView({
+/** Petit losange de taille `k` (fraction d'une case) centré sur la case. */
+function innerDiamond(cell: Cell, k: number): string {
+  const { x, y } = cellCenter(cell, TILE);
+  const hw = (TILE.w * k) / 2;
+  const hh = (TILE.h * k) / 2;
+  return points([
+    { x, y: y - hh },
+    { x: x + hw, y },
+    { x, y: y + hh },
+    { x: x - hw, y },
+  ]);
+}
+
+/** Points SVG des losanges de la carte, calculés une fois par carte. */
+const diamondCache = new WeakMap<ArenaMap, Map<string, string>>();
+function diamondPoints(map: ArenaMap, cell: Cell): string {
+  let cache = diamondCache.get(map);
+  if (!cache) {
+    cache = new Map(map.cells.map((c) => [cellKey(c), points(cellDiamond(c, TILE))]));
+    diamondCache.set(map, cache);
+  }
+  // Une case à viser peut être hors carte : calcul direct dans ce cas.
+  return cache.get(cellKey(cell)) ?? points(cellDiamond(cell, TILE));
+}
+
+export const MapView = memo(function MapView({
   map,
   placement,
   aims,
@@ -88,14 +113,18 @@ export function MapView({
   const hostRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<Viewport | null>(null);
   const viewportRef = useRef<Viewport | null>(null);
+  /** Position du composant à l'écran : relue au redimensionnement et à l'entrée de la souris (pas à chaque mouvement). */
+  const rectRef = useRef<DOMRect | null>(null);
   const [view, setView] = useState<View | null>(null);
   const [hover, setHover] = useState<Cell | null>(null);
+  const hoverRef = useRef<Cell | null>(null);
 
   // Taille du composant : la vue suit les redimensionnements de la fenêtre.
   useLayoutEffect(() => {
     const el = hostRef.current;
     if (!el) return;
     const measure = () => {
+      rectRef.current = el.getBoundingClientRect();
       const next = { width: el.clientWidth, height: el.clientHeight };
       const prev = viewportRef.current;
       if (next.width < 1 || next.height < 1) return;
@@ -111,50 +140,78 @@ export function MapView({
     return () => ro.disconnect();
   }, [box]);
 
-  const cellAt = useCallback(
-    (clientX: number, clientY: number): Cell | null => {
-      const el = hostRef.current;
-      if (!el || !view) return null;
-      const rect = el.getBoundingClientRect();
-      const cell = screenToCell(view, { x: clientX - rect.left, y: clientY - rect.top }, TILE);
-      return tileKind(map, cell) ? cell : null;
+  const local = (clientX: number, clientY: number): Point => {
+    const rect = rectRef.current ?? hostRef.current!.getBoundingClientRect();
+    return { x: clientX - rect.left, y: clientY - rect.top };
+  };
+  const cellAt = (clientX: number, clientY: number): Cell | null => {
+    if (!view) return null;
+    const cell = screenToCell(view, local(clientX, clientY), TILE);
+    return tileKind(map, cell) ? cell : null;
+  };
+
+  const changeHover = useCallback(
+    (cell: Cell | null) => {
+      const prev = hoverRef.current;
+      if ((prev && cell && sameCell(prev, cell)) || prev === cell) return;
+      hoverRef.current = cell;
+      setHover(cell);
+      onHover?.(cell);
     },
-    [map, view],
+    [onHover],
   );
 
-  // Molette : listener natif non passif (le navigateur ne doit pas faire défiler la page).
+  // Molette : listener natif non passif ; les crans d'un même frame (pavés tactiles) sont
+  // cumulés et appliqués une seule fois par image.
   useEffect(() => {
     const el = hostRef.current;
     if (!el || !viewport) return;
+    let factor = 1;
+    let at: Point = { x: 0, y: 0 };
+    let frame = 0;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const factor = wheelFactor(e.deltaY);
-      if (factor === 1) return;
-      const rect = el.getBoundingClientRect();
-      const at = { x: e.clientX - rect.left, y: e.clientY - rect.top };
-      const limits = viewLimits(box, viewport, TILE);
-      setView((v) => (v ? zoomAt(v, factor, at, box, viewport, limits) : v));
+      const f = wheelFactor(e.deltaY);
+      if (f === 1) return;
+      factor *= f;
+      at = local(e.clientX, e.clientY);
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        const limits = viewLimits(box, viewport, TILE);
+        const total = factor;
+        setView((v) => (v ? zoomAt(v, total, at, box, viewport, limits) : v));
+        factor = 1;
+        frame = 0;
+      });
     };
     el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      cancelAnimationFrame(frame);
+    };
   }, [box, viewport]);
+
+  // Fenêtre masquée ou clic dans le jeu : plus de survol périmé au retour.
+  useEffect(() => {
+    const clear = () => changeHover(null);
+    window.addEventListener('blur', clear);
+    return () => window.removeEventListener('blur', clear);
+  }, [changeHover]);
 
   const onMouseDown = (e: React.MouseEvent) => {
     const cell = cellAt(e.clientX, e.clientY);
-    if (!cell) return;
+    if (!cell || tileKind(map, cell) !== 'floor') return;
     if (e.button === 0) onLeftClick(cell);
     else if (e.button === 2) onRightClick(cell);
   };
 
-  const changeHover = (cell: Cell | null) => {
-    if ((hover && cell && sameCell(hover, cell)) || hover === cell) return;
-    setHover(cell);
-    onHover?.(cell);
-  };
-  const onMouseMove = (e: React.MouseEvent) => changeHover(cellAt(e.clientX, e.clientY));
+  // Survol d'un ennemi ou de sa case jaune : la paire est mise en évidence.
+  const pair = hover ? aims.find((a) => sameCell(a.enemy, hover) || sameCell(a.aim, hover)) : undefined;
+  const hoverIsObstacle = !!hover && tileKind(map, hover) === 'obstacle';
+  const offMapEnemies = new Set(aims.filter((a) => a.status === 'off-map').map((a) => a.n));
 
   const labelSize = view ? Math.max(TILE.h * 0.62, MIN_LABEL_PX / view.scale) : TILE.h * 0.62;
-  const diamond = (cell: Cell, className: string) => <polygon points={points(cellDiamond(cell, TILE))} className={className} />;
+  const diamond = (cell: Cell, className: string) => <polygon points={diamondPoints(map, cell)} className={className} />;
   /** Numéro centré sur la case (`dy` en hauteurs de case, `size` relatif à la taille courante). */
   const label = (cell: Cell, n: number, className: string, dy = 0, size = 1) => {
     const { x, y } = cellCenter(cell, TILE);
@@ -175,10 +232,11 @@ export function MapView({
   return (
     <div
       ref={hostRef}
-      className="mapview"
+      className={hoverIsObstacle ? 'mapview mapview--blocked' : 'mapview'}
       data-testid="mapview"
       onMouseDown={onMouseDown}
-      onMouseMove={onMouseMove}
+      onMouseMove={(e) => changeHover(cellAt(e.clientX, e.clientY))}
+      onMouseEnter={() => (rectRef.current = hostRef.current?.getBoundingClientRect() ?? null)}
       onMouseLeave={() => changeHover(null)}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -186,7 +244,7 @@ export function MapView({
         <svg width={viewport.width} height={viewport.height} className="mapview__svg">
           <g transform={`matrix(${view.scale} 0 0 ${view.scale} ${view.offsetX} ${view.offsetY})`}>
             <Floor map={map} />
-            {hover && diamond(hover, 'cell-hover-wash')}
+            {hover && !hoverIsObstacle && diamond(hover, 'cell-hover-wash')}
             {aims.map(
               (a) =>
                 a.status === 'ok' && (
@@ -198,11 +256,17 @@ export function MapView({
             )}
             {placement.enemies.map((cell, i) => (
               <g key={`enemy-${cellKey(cell)}`} data-enemy={i + 1}>
-                {diamond(cell, 'cell-enemy')}
+                {diamond(cell, offMapEnemies.has(i + 1) ? 'cell-enemy cell-enemy--no-aim' : 'cell-enemy')}
                 {numbered && label(cell, i + 1, '')}
               </g>
             ))}
-            {placement.player && <g data-player>{diamond(placement.player, 'cell-player')}</g>}
+            {placement.player && (
+              <g data-player>
+                {diamond(placement.player, 'cell-player')}
+                {/* Repère en plus de la couleur (daltonisme) : petit losange blanc au centre. */}
+                <polygon points={innerDiamond(placement.player, 0.32)} className="cell-player-mark" />
+              </g>
+            )}
             {/* Case à viser occupée (ou déviation nulle) : contour pointillé + petit numéro en haut. */}
             {aims.map(
               (a) =>
@@ -214,11 +278,17 @@ export function MapView({
                 ),
             )}
             {feedback && <g data-feedback={feedback.ok ? 'ok' : 'ko'}>{diamond(feedback.cell, feedback.ok ? 'cell-good' : 'cell-bad')}</g>}
+            {pair && pair.status !== 'off-map' && (
+              <g data-pair={pair.n}>
+                {diamond(pair.enemy, 'cell-pair')}
+                {diamond(pair.aim, 'cell-pair')}
+              </g>
+            )}
             {/* Contour seul, au-dessus de tout : ne masque jamais une case occupée ni son numéro. */}
-            {hover && <g data-hover>{diamond(hover, 'cell-hover')}</g>}
+            {hover && !hoverIsObstacle && <g data-hover>{diamond(hover, 'cell-hover')}</g>}
           </g>
         </svg>
       )}
     </div>
   );
-}
+});
