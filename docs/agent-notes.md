@@ -15,6 +15,14 @@ Trace des frictions rencontrées pendant le développement. **Une erreur vue deu
 
 ## Notes
 
+### 2026-11-29 — `outil-trompeur` — Suppression de branches distantes ignorée
+`git push origin --delete <branche>` répond « Everything up-to-date » sans rien supprimer depuis le conteneur cloud.
+**Garde-fou :** vérifier avec `git ls-remote --heads origin` ; supprimer depuis GitHub.
+
+### 2026-11-29 — `correction-humaine` — Libellé de déviation trop long à 280 px
+« 90° contre-horaire » mordait sur le slider à la taille minimale, vu seulement au contrôle navigateur.
+**Garde-fou :** libellé court calculé (`deviationLabel`), texte long en infobulle ; contrôle 280×220 systématique (CLAUDE.md).
+
 ### 2026-11-29 — `outil-trompeur` — Push d'un tag refusé dans le conteneur cloud
 `git push origin python-archive` : « remote end hung up » à chaque essai, alors que les pushs de branche passent. L'archive Python est donc référencée par le commit `1fb09ab` (sur `main`), pas par un tag.
-**Garde-fou :** aucun ; à surveiller pour les tags de version (#32) : les créer depuis GitHub ou une machine locale si le conteneur les refuse.
+**Garde-fou :** publication par `workflow_dispatch` (`release: true`) qui crée le tag côté GitHub (docs/RELEASING.md).
