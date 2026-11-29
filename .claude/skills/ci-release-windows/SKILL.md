@@ -12,7 +12,7 @@ Procédure détaillée : [docs/RELEASING.md](../../../docs/RELEASING.md). Ce ski
 - `windows-latest`, un job, déclenché sur `push`/`pull_request` vers `main`, `workflow_dispatch` et tags `v*`. `permissions: contents: read` au niveau du workflow, `contents: write` au seul job (il publie sur tag).
 - Étapes : Node 22 + cache npm → Rust (même version que `src-tauri/rust-toolchain.toml` : les changer ensemble) + `rust-cache` → sur tag, `scripts/version.mjs --check` → `npm ci` → `npm run check` → `cargo fmt --check` → `cargo clippy --all-targets --locked -- -D warnings` → `cargo test --locked` → `npx tauri build --bundles nsis -- --locked`.
 - Artefact : `src-tauri/target/release/bundle/nsis/*.exe` (ex. `PiTool_0.1.0_x64-setup.exe`).
-- Tag `v*` : Release GitHub publiée avec l'installateur.
+- Tag `v*`, ou `workflow_dispatch` avec `release: true` sur `main` : Release GitHub `v<version de package.json>` publiée avec l'installateur (le tag est créé par l'action si besoin ; utile quand le conteneur cloud refuse les pushs de tags).
 - **Pas encore de mise à jour automatique** (issue #32, mise de côté) : pas de plugin updater, pas de `latest.json`, pas de secret de signature. Quand #32 reprend : reprendre le modèle de Map Traveller (clé dédiée, `TAURI_SIGNING_PRIVATE_KEY*` dans l'environnement de la seule étape de build signé, `make-latest-json.mjs`).
 
 ## Versionnement

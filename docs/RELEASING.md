@@ -16,6 +16,8 @@ git tag vX.Y.Z
 git push origin main vX.Y.Z
 ```
 
+Sans pousser de tag (par exemple depuis un environnement qui refuse les tags) : sur `main` à jour avec la version écrite, lancer le workflow **Windows build** à la main (onglet Actions, « Run workflow », case `release` cochée) : il crée le tag `vX.Y.Z` et la Release.
+
 Le build du tag publie une Release GitHub avec `PiTool_X.Y.Z_x64-setup.exe` (installateur NSIS, installation pour l'utilisateur courant, sans droits administrateur).
 
 ## Limites actuelles
