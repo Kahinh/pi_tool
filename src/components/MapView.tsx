@@ -38,6 +38,8 @@ interface Props {
   aims: readonly Aim[];
   onLeftClick: (cell: Cell) => void;
   onRightClick: (cell: Cell) => void;
+  /** Case survolée (null en dehors de l'arène) : coordonnées affichées dans la légende. */
+  onHover?: (cell: Cell | null) => void;
 }
 
 /** Fond de carte : dépend seulement de la carte (mémoïsé, ~300 polygones). */
@@ -68,7 +70,7 @@ const Floor = memo(function Floor({ map }: { map: ArenaMap }) {
   );
 });
 
-export function MapView({ map, placement, aims, onLeftClick, onRightClick }: Props) {
+export function MapView({ map, placement, aims, onLeftClick, onRightClick, onHover }: Props) {
   const box = useMemo(() => cellsBox(map.cells, TILE)!, [map]);
   const hostRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<Viewport | null>(null);
@@ -131,10 +133,12 @@ export function MapView({ map, placement, aims, onLeftClick, onRightClick }: Pro
     else if (e.button === 2) onRightClick(cell);
   };
 
-  const onMouseMove = (e: React.MouseEvent) => {
-    const cell = cellAt(e.clientX, e.clientY);
-    setHover((prev) => (prev && cell && sameCell(prev, cell)) || prev === cell ? prev : cell);
+  const changeHover = (cell: Cell | null) => {
+    if ((hover && cell && sameCell(hover, cell)) || hover === cell) return;
+    setHover(cell);
+    onHover?.(cell);
   };
+  const onMouseMove = (e: React.MouseEvent) => changeHover(cellAt(e.clientX, e.clientY));
 
   const labelSize = view ? Math.max(TILE.h * 0.62, MIN_LABEL_PX / view.scale) : TILE.h * 0.62;
   const label = (cell: Cell, n: number, className: string) => {
@@ -153,7 +157,7 @@ export function MapView({ map, placement, aims, onLeftClick, onRightClick }: Pro
       data-testid="mapview"
       onMouseDown={onMouseDown}
       onMouseMove={onMouseMove}
-      onMouseLeave={() => setHover(null)}
+      onMouseLeave={() => changeHover(null)}
       onContextMenu={(e) => e.preventDefault()}
     >
       {view && viewport && (

@@ -240,12 +240,24 @@ input {
 
 /* Légende */
 .legend {
+  display: flex;
+  gap: var(--pt-space-2);
   padding: 2px var(--pt-space-2);
   font-size: var(--pt-font-size-sm);
   color: var(--pt-text-muted);
   border-top: 1px solid var(--pt-border);
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.legend__notes {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  flex-shrink: 0;
+}
+
+.legend__cell {
+  font-variant-numeric: tabular-nums;
+  color: var(--pt-text);
 }
