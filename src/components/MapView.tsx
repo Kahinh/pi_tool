@@ -182,16 +182,26 @@ export function MapView({ map, placement, aims, onLeftClick, onRightClick, onHov
             {placement.player && (
               <polygon points={points(cellDiamond(placement.player, TILE))} className="cell-player" data-player />
             )}
-            {aims.map((a) =>
-              a.status === 'occupied' || a.status === 'same' ? (
-                <polygon
-                  key={`aim-ring-${a.n}`}
-                  points={points(cellDiamond(a.aim, TILE))}
-                  className="cell-target-ring"
-                  data-aim-ring={a.n}
-                />
-              ) : null,
-            )}
+            {/* Case à viser occupée (ou déviation nulle) : contour pointillé + petit numéro en haut. */}
+            {aims.map((a) => {
+              if (a.status !== 'occupied' && a.status !== 'same') return null;
+              const { x, y } = cellCenter(a.aim, TILE);
+              return (
+                <g key={`aim-ring-${a.n}`} data-aim-ring={a.n}>
+                  <polygon points={points(cellDiamond(a.aim, TILE))} className="cell-target-ring" />
+                  <text
+                    x={x}
+                    y={y - TILE.h * 0.62}
+                    className="cell-label cell-label--ring"
+                    fontSize={labelSize * 0.8}
+                    dominantBaseline="central"
+                    textAnchor="middle"
+                  >
+                    {a.n}
+                  </text>
+                </g>
+              );
+            })}
             {/* Contour seul, au-dessus de tout : ne masque jamais une case occupée ni son numéro. */}
             {hover && <polygon points={points(cellDiamond(hover, TILE))} className="cell-hover" data-hover />}
           </g>

@@ -258,6 +258,13 @@ input {
   pointer-events: none;
 }
 
+.cell-label--ring {
+  fill: var(--pt-target);
+  paint-order: stroke;
+  stroke: var(--pt-bg);
+  stroke-width: 3px;
+}
+
 .cell-label--target {
   fill: var(--pt-number-on-target);
 }
