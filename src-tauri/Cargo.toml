@@ -2,6 +2,7 @@
 name = "pi-tool"
 version = "0.1.0"
 description = "pi_tool — helper PI du Comte Harebourg"
+license = "MIT"
 edition = "2021"
 publish = false
 

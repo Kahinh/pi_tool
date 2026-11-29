@@ -35,6 +35,10 @@ Onglet **Practice** dans la barre de titre : une situation tirée au hasard (moi
 
 Chaque coup reçu au corps à corps ajoute un quart de tour (contre-horaire). Ni la portée ni la ligne de vue ne sont évaluées.
 
+## Licence
+
+MIT ([LICENSE](LICENSE)). La carte et la règle PI viennent de Pifus (Ioptimisation), source citée dans `resources/`.
+
 ## Développement
 
 Voir [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) ; règles du projet : [CLAUDE.md](CLAUDE.md) ; publication : [docs/RELEASING.md](docs/RELEASING.md).
