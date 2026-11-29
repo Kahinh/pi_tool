@@ -53,12 +53,12 @@ input {
 }
 
 .titlebar__btn {
-  width: 32px;
+  width: var(--pt-titlebar-btn-w);
   height: 100%;
   border: 0;
   background: transparent;
   cursor: pointer;
-  font-size: 15px;
+  font-size: var(--pt-font-size-icon);
 }
 
 .titlebar__btn:hover {
@@ -72,12 +72,12 @@ input {
 /* Onglets */
 .tabs {
   display: flex;
-  gap: 2px;
+  gap: var(--pt-space-half);
   margin-right: var(--pt-space-2);
 }
 
 .tabs__tab {
-  height: 20px;
+  height: var(--pt-tab-h);
   padding: 0 var(--pt-space-2);
   border: 0;
   border-radius: var(--pt-radius);
@@ -114,7 +114,7 @@ input {
 
 /* Practice */
 .practice-bar__hp {
-  font-size: 16px;
+  font-size: var(--pt-font-size-lg);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -205,7 +205,7 @@ input {
 .controls__melee {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--pt-space-half);
   font-size: var(--pt-font-size-sm);
   color: var(--pt-text-muted);
 }
@@ -349,7 +349,7 @@ input {
   fill: var(--pt-target);
   paint-order: stroke;
   stroke: var(--pt-bg);
-  stroke-width: 3px;
+  stroke-width: var(--pt-label-halo-w);
 }
 
 .cell-label--target {
@@ -360,7 +360,7 @@ input {
 .legend {
   display: flex;
   gap: var(--pt-space-2);
-  padding: 2px var(--pt-space-2);
+  padding: var(--pt-space-half) var(--pt-space-2);
   font-size: var(--pt-font-size-sm);
   color: var(--pt-text-muted);
   border-top: 1px solid var(--pt-border);

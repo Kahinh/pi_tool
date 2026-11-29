@@ -32,10 +32,16 @@
   --pt-titlebar-h: 26px;
   --pt-controls-h: 34px;
   --pt-control-h: 22px;
+  --pt-space-half: 2px;
   --pt-space-1: 4px;
   --pt-space-2: 8px;
   --pt-font-size-sm: 11px;
   --pt-font-size: 13px;
+  --pt-font-size-lg: 16px;
+  --pt-font-size-icon: 15px;
+  --pt-titlebar-btn-w: 32px;
+  --pt-tab-h: 20px;
+  --pt-label-halo-w: 3px;
   --pt-radius: 6px;
   --pt-font: 'Segoe UI', system-ui, sans-serif;
 }
