@@ -84,18 +84,35 @@ input {
   display: flex;
   align-items: center;
   gap: var(--pt-space-1);
-  flex: 1;
+  flex: 1 1 0;
   min-width: 0;
 }
 
-.controls__hp input {
-  flex: 1;
-  min-width: 40px;
+.controls__hp input[type='range'] {
+  flex: 1 1 0;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
   accent-color: var(--pt-player);
 }
 
+.controls__hp-input {
+  width: 3ch;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--pt-border);
+  background: transparent;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.controls__hp-input:focus {
+  outline: none;
+  border-bottom-color: var(--pt-player);
+}
+
 .controls__hp-value {
-  min-width: 4.5ch;
   white-space: nowrap;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -103,6 +120,7 @@ input {
 }
 
 .controls__pi {
+  flex-shrink: 0;
   font-size: var(--pt-font-size-sm);
   color: var(--pt-text-muted);
   white-space: nowrap;
@@ -114,6 +132,12 @@ input {
   gap: 2px;
   font-size: var(--pt-font-size-sm);
   color: var(--pt-text-muted);
+}
+
+@media (max-width: 320px) {
+  .controls__melee-name {
+    display: none;
+  }
 }
 
 .controls__melee-value {

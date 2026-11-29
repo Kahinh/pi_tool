@@ -8,7 +8,7 @@ Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte H
 
 - **Clic gauche** sur une case : ma position (bleu). Recliquer l'enlève ; cliquer ailleurs la déplace.
 - **Clic droit** : un ennemi (rouge, numéroté 1, 2, 3…). Recliquer l'enlève ; les numéros suivants descendent d'un cran.
-- **Slider** : mon % de PV (molette sur le slider : ±1). La déviation s'affiche à côté (« 180° »).
+- **% de PV** : slider ou saisie directe du nombre (molette : ±1). La déviation totale s'affiche à côté : « 90° ↻ » (horaire), « 90° ↺ » (contre-horaire), « 180° ».
 - **CàC − / +** : coups reçus au corps à corps ce tour (chacun ajoute 90° contre-horaire).
 - Pour chaque ennemi n, la case **jaune n** est celle où lancer le sort. « Hors carte : n » en bas si elle n'existe pas (bord, trou, obstacle) ; contour jaune pointillé si elle est occupée.
 - Survol : la case survolée s’éclaire et ses coordonnées s’affichent en bas à droite (pour comparer avec Pifus).

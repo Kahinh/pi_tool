@@ -3,7 +3,7 @@ import harebourg from '../resources/maps/harebourg.json';
 import piRules from '../resources/pi_rules.json';
 import { rotateAround } from '../src/features/grid';
 import { parseArenaMap } from '../src/features/map';
-import { aimCells, bracketFor, parsePiRules, totalQuarterTurns } from '../src/features/pi';
+import { aimCells, bracketFor, deviationLabel, parseHpPercent, parsePiRules, totalQuarterTurns } from '../src/features/pi';
 import { EMPTY_PLACEMENT, rightClick, leftClick } from '../src/features/placement';
 
 const rulesResult = parsePiRules(piRules);
@@ -106,4 +106,15 @@ describe('cases à viser', () => {
     expect(aimCells(map, p, 2).map((a) => a.status)).toEqual(['occupied', 'occupied']);
     expect(aimCells(map, p, 0).map((a) => a.status)).toEqual(['same', 'same']);
   });
+});
+
+describe('saisie du % de PV', () => {
+  it.each([
+    ['50', 50], [' 7 ', 7], ['0', 0], ['100', 100], ['150', 100], ['-3', 0], ['44,6', 45], ['89.4', 89],
+  ])('« %s » → %i', (text, hp) => expect(parseHpPercent(text)).toBe(hp));
+  it.each(['', '  ', 'abc', '5%'])('« %s » → refusé', (text) => expect(parseHpPercent(text)).toBeNull());
+});
+
+it('libellé de la déviation totale', () => {
+  expect([0, 1, 2, 3, 4, -1].map((q) => deviationLabel(q).short)).toEqual(['0°', '90° ↻', '180°', '90° ↺', '0°', '90° ↺']);
 });

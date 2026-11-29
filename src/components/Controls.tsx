@@ -1,22 +1,49 @@
-// Barre de contrôles au-dessus de la carte : % de PV (slider), coups au CàC, Reset.
+// Barre de contrôles au-dessus de la carte : % de PV (slider + saisie), coups au CàC, Reset.
+import { useState } from 'react';
+import { parseHpPercent } from '../features/pi';
 
 interface Props {
   hp: number;
   onHp: (hp: number) => void;
-  piLabel: string | null;
+  /** Déviation totale (PV + CàC), null si la règle n'est pas utilisable. */
+  deviation: { short: string; long: string } | null;
   melee: number;
   maxMelee: number;
   onMelee: (n: number) => void;
   onReset: () => void;
 }
 
-const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+const step = (hp: number, deltaY: number) => Math.min(Math.max(hp + (deltaY < 0 ? 1 : -1), 0), 100);
 
-export function Controls({ hp, onHp, piLabel, melee, maxMelee, onMelee, onReset }: Props) {
+export function Controls({ hp, onHp, deviation, melee, maxMelee, onMelee, onReset }: Props) {
+  // Texte libre seulement pendant la frappe (null sinon : le champ affiche la valeur courante).
+  const [text, setText] = useState<string | null>(null);
+  const commit = () => {
+    const v = text === null ? null : parseHpPercent(text);
+    if (v !== null) onHp(v);
+    setText(null);
+  };
+
   return (
     <div className="controls">
-      <label className="controls__hp" title="Mes points de vie, en % (molette : ±1)">
-        <span className="controls__hp-value">{hp} %</span>
+      <div className="controls__hp" title="Mes points de vie, en % (molette : ±1)">
+        <label className="controls__hp-value">
+          <input
+            className="controls__hp-input"
+            inputMode="numeric"
+            aria-label="Points de vie en % (saisie)"
+            value={text ?? String(hp)}
+            onChange={(e) => {
+              setText(e.currentTarget.value);
+              const v = parseHpPercent(e.currentTarget.value);
+              if (v !== null) onHp(v);
+            }}
+            onBlur={commit}
+            onKeyDown={(e) => e.key === 'Enter' && commit()}
+            onWheel={(e) => onHp(step(hp, e.deltaY))}
+          />
+          %
+        </label>
         <input
           type="range"
           min={0}
@@ -24,15 +51,15 @@ export function Controls({ hp, onHp, piLabel, melee, maxMelee, onMelee, onReset 
           step={1}
           value={hp}
           aria-label="Points de vie en %"
-          onChange={(e) => onHp(Number(e.target.value))}
-          onWheel={(e) => onHp(clamp(hp + (e.deltaY < 0 ? 1 : -1), 0, 100))}
+          onInput={(e) => onHp(Number(e.currentTarget.value))}
+          onWheel={(e) => onHp(step(hp, e.deltaY))}
         />
-      </label>
-      <span className="controls__pi" data-testid="pi-label">
-        {piLabel ?? '—'}
+      </div>
+      <span className="controls__pi" data-testid="pi-label" title={deviation?.long ?? 'Règle PI non disponible'}>
+        {deviation?.short ?? '—'}
       </span>
       <div className="controls__melee" title="Coups reçus au corps à corps ce tour (+90° contre-horaire chacun)">
-        <span>CàC</span>
+        <span className="controls__melee-name">CàC</span>
         <button type="button" className="btn btn--icon" aria-label="Retirer un coup" disabled={melee <= 0} onClick={() => onMelee(melee - 1)}>
           −
         </button>

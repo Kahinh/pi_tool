@@ -68,3 +68,24 @@ export function totalQuarterTurns(rules: PiRules, hpPercent: number, meleeHits: 
   if (!bracket || !Number.isInteger(meleeHits) || meleeHits < 0 || meleeHits > rules.maxMeleeHits) return null;
   return (((bracket.quarterTurns + meleeHits * rules.quarterTurnsPerMeleeHit) % 4) + 4) % 4;
 }
+
+/** % de PV saisi au clavier → entier 0–100 (arrondi, borné), ou `null` si ce n'est pas un nombre. */
+export function parseHpPercent(text: string): number | null {
+  const v = Number(text.trim().replace(',', '.'));
+  if (text.trim() === '' || !Number.isFinite(v)) return null;
+  return Math.min(Math.max(Math.round(v), 0), 100);
+}
+
+/** Libellé court d'une déviation totale (quarts de tour 0–3), convention Pifus (1 = horaire). */
+export function deviationLabel(quarterTurns: number): { short: string; long: string } {
+  switch ((((quarterTurns % 4) + 4) % 4) as 0 | 1 | 2 | 3) {
+    case 0:
+      return { short: '0°', long: 'Aucune déviation : viser la cible' };
+    case 1:
+      return { short: '90° ↻', long: '90° horaire' };
+    case 2:
+      return { short: '180°', long: '180° (miroir)' };
+    case 3:
+      return { short: '90° ↺', long: '90° contre-horaire' };
+  }
+}

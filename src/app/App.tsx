@@ -4,7 +4,7 @@ import { MapView } from '../components/MapView';
 import { TitleBar } from '../components/TitleBar';
 import type { Cell } from '../features/grid';
 import { isFloor, tileKind } from '../features/map';
-import { aimCells, bracketFor, totalQuarterTurns } from '../features/pi';
+import { aimCells, deviationLabel, totalQuarterTurns } from '../features/pi';
 import { EMPTY_PLACEMENT, leftClick, rightClick, type Placement } from '../features/placement';
 import { MAP, RULES } from './data';
 
@@ -21,8 +21,7 @@ export function App() {
     () => (map && quarterTurns !== null ? aimCells(map, placement, quarterTurns) : []),
     [map, placement, quarterTurns],
   );
-  const bracket = rules ? bracketFor(rules, hp) : null;
-  const piLabel = bracket ? (melee > 0 ? `${bracket.label} + ${melee} CàC` : bracket.label) : null;
+  const deviation = quarterTurns === null ? null : deviationLabel(quarterTurns);
 
   const offMap = aims.filter((a) => a.status === 'off-map').map((a) => a.n);
   const notes: string[] = [];
@@ -38,7 +37,7 @@ export function App() {
       <Controls
         hp={hp}
         onHp={setHp}
-        piLabel={piLabel}
+        deviation={deviation}
         melee={melee}
         maxMelee={rules?.maxMeleeHits ?? 0}
         onMelee={setMelee}
