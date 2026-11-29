@@ -8,7 +8,7 @@ export function TitleBar() {
         pi_tool
       </span>
       <div className="titlebar__actions">
-        <button type="button" className="titlebar__btn" title="Masquer (Ctrl+Alt+H)" onClick={() => void hideWindow()}>
+        <button type="button" className="titlebar__btn" title="Masquer (raccourci : voir la zone de notification)" onClick={() => void hideWindow()}>
           –
         </button>
         <button type="button" className="titlebar__btn titlebar__btn--close" title="Quitter" onClick={() => void closeWindow()}>

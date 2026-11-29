@@ -1,39 +1,51 @@
 //! Icône de la zone de notification : clic gauche = afficher / masquer ; menu Afficher,
-//! « Ne pas prendre le focus du jeu » (case à cocher), Quitter.
+//! Raccourci (choix mémorisé), « Ne pas prendre le focus du jeu », Quitter.
 
-use tauri::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager, Wry};
 
-use crate::main_window;
+use crate::{main_window, settings};
 
-const MENU_SHOW: &str = "tray-show";
-const MENU_NO_FOCUS: &str = "tray-no-focus";
-const MENU_QUIT: &str = "tray-quit";
+const MENU_SHOW: &str = "show";
+const MENU_NO_FOCUS: &str = "no-focus";
+const MENU_QUIT: &str = "quit";
+const SHORTCUT_PREFIX: &str = "shortcut:";
 
-pub fn init(app: &AppHandle) -> Result<(), String> {
+pub fn init(app: &AppHandle, current: &settings::Settings) -> Result<(), String> {
     let err = |e: tauri::Error| format!("Zone de notification impossible : {e}");
     let show = MenuItem::with_id(app, MENU_SHOW, "Afficher", true, None::<&str>).map_err(err)?;
-    // Option expérimentale, désactivée par défaut (non mémorisée) : à valider sous Windows avant
-    // d'en faire le comportement normal (docs/recette.md).
+    let shortcut_items = settings::SHORTCUTS
+        .iter()
+        .map(|k| {
+            let id = format!("{SHORTCUT_PREFIX}{k}");
+            CheckMenuItem::with_id(app, id, *k, true, *k == current.shortcut, None::<&str>)
+        })
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(err)?;
+    let refs: Vec<&dyn tauri::menu::IsMenuItem<Wry>> = shortcut_items
+        .iter()
+        .map(|i| i as &dyn tauri::menu::IsMenuItem<Wry>)
+        .collect();
+    let shortcuts = Submenu::with_items(app, "Raccourci afficher / masquer", true, &refs).map_err(err)?;
     let no_focus = CheckMenuItem::with_id(
         app,
         MENU_NO_FOCUS,
-        "Ne pas prendre le focus du jeu (expérimental)",
+        "Ne pas prendre le focus du jeu",
         true,
-        false,
+        current.no_focus,
         None::<&str>,
     )
     .map_err(err)?;
     let sep = PredefinedMenuItem::separator(app).map_err(err)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "Quitter", true, None::<&str>).map_err(err)?;
-    let menu = Menu::with_items(app, &[&show, &no_focus, &sep, &quit]).map_err(err)?;
-    let no_focus_item = no_focus.clone();
+    let menu = Menu::with_items(app, &[&show, &shortcuts, &no_focus, &sep, &quit]).map_err(err)?;
+
     let mut builder = TrayIconBuilder::with_id("pi-tool")
-        .tooltip("pi_tool")
+        .tooltip(format!("pi_tool ({})", current.shortcut))
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .on_menu_event(move |app, event| on_menu_event(app, event, &no_focus_item))
+        .on_menu_event(move |app, event| on_menu_event(app, &event, &shortcut_items, &no_focus))
         .on_tray_icon_event(on_tray_icon_event);
     if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
@@ -41,14 +53,47 @@ pub fn init(app: &AppHandle) -> Result<(), String> {
     builder.build(app).map(|_| ()).map_err(err)
 }
 
-fn on_menu_event(app: &AppHandle, event: MenuEvent, no_focus: &CheckMenuItem<tauri::Wry>) {
-    match event.id().0.as_str() {
+fn on_menu_event(app: &AppHandle, event: &MenuEvent, shortcuts: &[CheckMenuItem<Wry>], no_focus: &CheckMenuItem<Wry>) {
+    let id = event.id().0.as_str();
+    match id {
         MENU_SHOW => main_window::show(app),
-        // La case est déjà basculée par le menu : on applique son nouvel état.
-        MENU_NO_FOCUS => main_window::set_steals_focus(app, !no_focus.is_checked().unwrap_or(false)),
         MENU_QUIT => app.exit(0),
-        _ => {}
+        // La case est déjà basculée par le menu : on applique et on mémorise son nouvel état.
+        MENU_NO_FOCUS => {
+            let checked = no_focus.is_checked().unwrap_or(false);
+            main_window::set_steals_focus(app, !checked);
+            update(app, |s| s.no_focus = checked);
+        }
+        _ => {
+            let Some(key) = id.strip_prefix(SHORTCUT_PREFIX) else {
+                return;
+            };
+            let applied = crate::set_toggle_shortcut(app, key);
+            if applied {
+                update(app, |s| s.shortcut = key.to_string());
+                if let Some(tray) = app.tray_by_id("pi-tool") {
+                    let _ = tray.set_tooltip(Some(format!("pi_tool ({key})")));
+                }
+            }
+            // Une seule case cochée : celle du raccourci réellement actif.
+            let active = app
+                .state::<settings::State>()
+                .0
+                .lock()
+                .map(|s| s.shortcut.clone())
+                .unwrap_or_default();
+            for item in shortcuts {
+                let _ = item.set_checked(item.id().0.strip_prefix(SHORTCUT_PREFIX) == Some(active.as_str()));
+            }
+        }
     }
+}
+
+fn update(app: &AppHandle, change: impl FnOnce(&mut settings::Settings)) {
+    let state = app.state::<settings::State>();
+    let Ok(mut s) = state.0.lock() else { return };
+    change(&mut s);
+    settings::save(app, &s);
 }
 
 fn on_tray_icon_event(tray: &TrayIcon, event: TrayIconEvent) {

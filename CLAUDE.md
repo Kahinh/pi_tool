@@ -36,7 +36,7 @@ src/components/        # React : rendu et interactions uniquement (TitleBar, car
 src/app/               # App : état et composition
 src/lib/tauri/         # pont système (fenêtre) avec repli navigateur ; env.ts (IS_TAURI)
 src/styles/            # tokens.css (seule source des couleurs), app.css
-src-tauri/src/         # Rust : lib.rs (plugins, raccourci global Ctrl+Alt+H, cycle de vie), main_window.rs (afficher / masquer), tray.rs (zone de notification)
+src-tauri/src/         # Rust : lib.rs (plugins, raccourci global, cycle de vie), main_window.rs (afficher / masquer, focus), tray.rs (zone de notification), settings.rs (raccourci + focus mémorisés)
 src-tauri/capabilities/default.json  # permissions de la fenêtre, liste explicite
 resources/maps/harebourg.json  # carte du Comte (source Pifus citée, validated)
 resources/pi_rules.json        # règle PI (source Pifus citée, validated)

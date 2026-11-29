@@ -13,7 +13,7 @@ Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte H
 - Pour chaque ennemi n, la case **jaune n** est celle où lancer le sort. « Hors carte : n » en bas si elle n'existe pas (bord, trou, obstacle) ; contour jaune pointillé si elle est occupée.
 - **Molette** sur la carte : zoom avant / arrière centré sur le curseur ; dézoomer à fond revient à la carte entière.
 - **Reset** : vide la carte (garde les PV et le zoom).
-- **Ctrl+Alt+H** : afficher / masquer la fenêtre (elle garde sa position, sa taille et son contenu). Icône dans la zone de notification : clic = afficher / masquer ; menu Afficher, « Ne pas prendre le focus du jeu (expérimental) », Quitter.
+- **Ctrl+Alt+H** (modifiable) : afficher / masquer la fenêtre ; elle garde sa position, sa taille et son contenu. Icône de la zone de notification : clic = afficher / masquer ; menu Afficher, Raccourci (Ctrl+Alt+H, Ctrl+Shift+H, Alt+H, F8, F9, F10), « Ne pas prendre le focus du jeu », Quitter. Ces choix sont mémorisés.
 - Glisser la barre de titre pour la poser dans un coin, à côté du combat.
 
 ## Données
