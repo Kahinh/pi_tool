@@ -46,30 +46,47 @@ interface Props {
   numbered?: boolean;
 }
 
-/** Fond de carte : dépend seulement de la carte (mémoïsé, ~300 polygones). */
+const subpath = (pts: readonly Point[]): string =>
+  `M${pts.map((p) => `${p.x} ${p.y}`).join('L')}Z`;
+
+/**
+ * Fond de carte en cinq tracés SVG (cases claires, foncées, deux faces et dessus des obstacles) au
+ * lieu d'environ 300 polygones : DOM minuscule, rendu et rastérisation plus rapides. Calculé une
+ * fois par carte. Les dessus d'obstacles viennent après toutes les faces : un bloc devant recouvre
+ * les faces de celui de derrière.
+ */
+const floorPaths = new WeakMap<ArenaMap, Record<'tile' | 'alt' | 'side' | 'sideDark' | 'top', string>>();
+function floorOf(map: ArenaMap) {
+  let paths = floorPaths.get(map);
+  if (paths) return paths;
+  const out = { tile: '', alt: '', side: '', sideDark: '', top: '' };
+  const rise = TILE.h * OBSTACLE_RISE;
+  const up = (p: Point): Point => ({ x: p.x, y: p.y - rise });
+  for (const cell of map.cells) {
+    const d = cellDiamond(cell, TILE);
+    if (tileKind(map, cell) === 'floor') {
+      if (isDarkTile(cell)) out.alt += subpath(d);
+      else out.tile += subpath(d);
+      continue;
+    }
+    const [top, right, bottom, left] = d;
+    out.side += subpath([left, bottom, up(bottom), up(left)]);
+    out.sideDark += subpath([bottom, right, up(right), up(bottom)]);
+    out.top += subpath([up(top), up(right), up(bottom), up(left)]);
+  }
+  floorPaths.set(map, (paths = out));
+  return paths;
+}
+
 const Floor = memo(function Floor({ map }: { map: ArenaMap }) {
+  const f = floorOf(map);
   return (
-    <g>
-      {map.cells.map((cell) => {
-        const kind = tileKind(map, cell);
-        const d = cellDiamond(cell, TILE);
-        if (kind === 'floor') {
-          return (
-            <polygon key={cellKey(cell)} points={points(d)} className={isDarkTile(cell) ? 'tile tile--alt' : 'tile'} />
-          );
-        }
-        // Obstacle : bloc surélevé (deux faces + dessus).
-        const rise = TILE.h * OBSTACLE_RISE;
-        const [top, right, bottom, left] = d;
-        const up = (p: Point): Point => ({ x: p.x, y: p.y - rise });
-        return (
-          <g key={cellKey(cell)} className="obstacle">
-            <polygon points={points([left, bottom, up(bottom), up(left)])} className="obstacle__side" />
-            <polygon points={points([bottom, right, up(right), up(bottom)])} className="obstacle__side obstacle__side--dark" />
-            <polygon points={points([up(top), up(right), up(bottom), up(left)])} className="obstacle__top" />
-          </g>
-        );
-      })}
+    <g data-floor>
+      <path d={f.tile} className="tile" />
+      <path d={f.alt} className="tile tile--alt" />
+      <path d={f.side} className="obstacle__side" />
+      <path d={f.sideDark} className="obstacle__side obstacle__side--dark" />
+      <path d={f.top} className="obstacle__top" />
     </g>
   );
 });
