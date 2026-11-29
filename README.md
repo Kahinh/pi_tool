@@ -4,11 +4,17 @@ Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte H
 
 > Outil non officiel, non affilié à Ankama. Il ne touche jamais au jeu : il ne lit ni l'écran ni la mémoire, et n'envoie ni clic ni touche. Tout se place à la main.
 
-## Utilisation (V1-lite, en cours)
+## Utilisation
 
+- **Clic gauche** sur une case : ma position (bleu). Recliquer l'enlève ; cliquer ailleurs la déplace.
+- **Clic droit** : un ennemi (rouge, numéroté 1, 2, 3…). Recliquer l'enlève ; les numéros suivants descendent d'un cran.
+- **Slider** : mon % de PV (molette sur le slider : ±1). La déviation s'affiche à côté (« 180° »).
+- **CàC − / +** : coups reçus au corps à corps ce tour (chacun ajoute 90° contre-horaire).
+- Pour chaque ennemi n, la case **jaune n** est celle où lancer le sort. « Hors carte : n » en bas si elle n'existe pas (bord, trou, obstacle) ; contour jaune pointillé si elle est occupée.
+- **Molette** sur la carte : zoom avant / arrière centré sur le curseur ; dézoomer à fond revient à la carte entière.
+- **Reset** : vide la carte (garde les PV et le zoom).
 - **Ctrl+Alt+H** : afficher / masquer la fenêtre (elle garde sa position, sa taille et son contenu). Icône dans la zone de notification : clic = afficher / masquer ; menu Afficher, « Ne pas prendre le focus du jeu (expérimental) », Quitter.
 - Glisser la barre de titre pour la poser dans un coin, à côté du combat.
-- *À venir* : carte isométrique, zoom à la molette, clic gauche = moi (bleu), clic droit = ennemi (rouge, numéroté), slider de PV, cases à viser numérotées (jaune), Reset.
 
 ## Données
 

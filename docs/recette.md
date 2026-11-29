@@ -12,3 +12,11 @@ Contrôles manuels sur l'application **installée** (Windows réel, Dofus ouvert
 - [ ] Second lancement : la fenêtre existante revient au premier plan, pas de deuxième instance.
 - [ ] Cliquer dans la fenêtre : Dofus perd-il le focus clavier ? (noter le résultat)
 - [ ] Menu de notification « Ne pas prendre le focus du jeu (expérimental) » coché : un clic gauche, un clic droit et la molette dans la fenêtre agissent sur la carte, Dofus garde le focus clavier, la barre de titre déplace toujours la fenêtre. Si tout fonctionne, en faire le comportement par défaut (#24).
+
+## Carte et cases à viser (H2–H6 #25 #26 #27 #28 #33)
+
+- [ ] La forme de la carte et son orientation correspondent au jeu (rocher central, piliers, trous, bords).
+- [ ] Clic gauche / clic droit dans la fenêtre installée : aucun menu contextuel, placement sur la bonne case.
+- [ ] En combat, pour 3 ou 4 positions et chaque tranche de PV (dont 90/89, 75/74, 45/44, 30/29), le sort lancé sur la case jaune touche l'ennemi du même numéro.
+- [ ] Avec un coup reçu au corps à corps (CàC + 1), même vérification.
+- [ ] Molette : zoom fluide, case sous la souris fixe, numéros lisibles ; à 150 % de mise à l'échelle Windows aussi.

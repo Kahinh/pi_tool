@@ -21,7 +21,19 @@
   --pt-number: #ffffff;
   --pt-number-on-target: #1d1f2b;
 
+  --pt-hover-wash: rgba(255, 255, 255, 0.14);
+  --pt-target-ring-dash: 6 4;
+  --pt-tile-stroke-w: 1;
+  --pt-mark-stroke-w: 2;
+  --pt-hover-stroke-w: 1.5;
+
   --pt-titlebar-h: 26px;
+  --pt-controls-h: 34px;
+  --pt-control-h: 22px;
+  --pt-space-1: 4px;
+  --pt-space-2: 8px;
+  --pt-font-size-sm: 11px;
+  --pt-font-size: 13px;
   --pt-radius: 6px;
   --pt-font: 'Segoe UI', system-ui, sans-serif;
 }
