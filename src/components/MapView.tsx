@@ -78,12 +78,27 @@ function floorOf(map: ArenaMap) {
   return paths;
 }
 
+/** Sol plat : dessiné sous les cases colorées. */
 const Floor = memo(function Floor({ map }: { map: ArenaMap }) {
   const f = floorOf(map);
   return (
     <g data-floor>
       <path d={f.tile} className="tile" />
       <path d={f.alt} className="tile tile--alt" />
+    </g>
+  );
+});
+
+/**
+ * Obstacles en relief : dessinés AU-DESSUS des cases colorées, comme dans le jeu, un bloc cache
+ * ce qui est derrière lui (une case marquée juste derrière le rocher ne passe plus devant). Un
+ * bloc ne déborde jamais vers l'avant : les cases devant restent entières. Les numéros sont
+ * dessinés après, toujours lisibles.
+ */
+const Blocks = memo(function Blocks({ map }: { map: ArenaMap }) {
+  const f = floorOf(map);
+  return (
+    <g data-blocks>
       <path d={f.side} className="obstacle__side" />
       <path d={f.sideDark} className="obstacle__side obstacle__side--dark" />
       <path d={f.top} className="obstacle__top" />
@@ -262,19 +277,11 @@ export const MapView = memo(function MapView({
           <g transform={`matrix(${view.scale} 0 0 ${view.scale} ${view.offsetX} ${view.offsetY})`}>
             <Floor map={map} />
             {hover && !hoverIsObstacle && diamond(hover, 'cell-hover-wash')}
-            {aims.map(
-              (a) =>
-                a.status === 'ok' && (
-                  <g key={`aim-${a.n}`} data-aim={a.n}>
-                    {diamond(a.aim, 'cell-target')}
-                    {numbered && label(a.aim, a.n, 'cell-label--target')}
-                  </g>
-                ),
-            )}
+            {/* 1. Cases colorées (sous les obstacles). */}
+            {aims.map((a) => a.status === 'ok' && <g key={`aim-${a.n}`} data-aim={a.n}>{diamond(a.aim, 'cell-target')}</g>)}
             {placement.enemies.map((cell, i) => (
               <g key={`enemy-${cellKey(cell)}`} data-enemy={i + 1}>
                 {diamond(cell, offMapEnemies.has(i + 1) ? 'cell-enemy cell-enemy--no-aim' : 'cell-enemy')}
-                {numbered && label(cell, i + 1, '')}
               </g>
             ))}
             {placement.player && (
@@ -284,13 +291,12 @@ export const MapView = memo(function MapView({
                 <polygon points={innerDiamond(placement.player, 0.32)} className="cell-player-mark" />
               </g>
             )}
-            {/* Case à viser occupée (ou déviation nulle) : contour pointillé + petit numéro en haut. */}
+            {/* Case à viser occupée (ou déviation nulle) : contour pointillé. */}
             {aims.map(
               (a) =>
                 (a.status === 'occupied' || a.status === 'same') && (
                   <g key={`aim-ring-${a.n}`} data-aim-ring={a.n}>
                     {diamond(a.aim, 'cell-target-ring')}
-                    {label(a.aim, a.n, 'cell-label--ring', -0.62, 0.8)}
                   </g>
                 ),
             )}
@@ -301,8 +307,26 @@ export const MapView = memo(function MapView({
                 {diamond(pair.aim, 'cell-pair')}
               </g>
             )}
-            {/* Contour seul, au-dessus de tout : ne masque jamais une case occupée ni son numéro. */}
             {hover && !hoverIsObstacle && <g data-hover>{diamond(hover, 'cell-hover')}</g>}
+            {/* 2. Obstacles en relief : cachent ce qui est derrière eux. */}
+            <Blocks map={map} />
+            {/* 3. Numéros, toujours visibles (liseré pour rester lisibles sur un bloc). */}
+            {numbered && (
+              <g data-labels>
+                {aims.map((a) => a.status === 'ok' && <g key={a.n} data-aim-label={a.n}>{label(a.aim, a.n, 'cell-label--target')}</g>)}
+                {placement.enemies.map((cell, i) => (
+                  <g key={cellKey(cell)} data-enemy-label={i + 1}>
+                    {label(cell, i + 1, '')}
+                  </g>
+                ))}
+              </g>
+            )}
+            {aims.map(
+              (a) =>
+                (a.status === 'occupied' || a.status === 'same') && (
+                  <g key={`ring-label-${a.n}`}>{label(a.aim, a.n, 'cell-label--ring', -0.62, 0.8)}</g>
+                ),
+            )}
           </g>
         </svg>
       )}
