@@ -227,6 +227,17 @@ input {
   fill: var(--pt-enemy);
 }
 
+.cell-good {
+  fill: var(--pt-good);
+}
+
+.cell-bad {
+  fill: none;
+  stroke: var(--pt-bad);
+  stroke-width: var(--pt-mark-stroke-w);
+  vector-effect: non-scaling-stroke;
+}
+
 .cell-target {
   fill: var(--pt-target);
 }

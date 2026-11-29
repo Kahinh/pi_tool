@@ -40,6 +40,10 @@ interface Props {
   onRightClick: (cell: Cell) => void;
   /** Case survolée (null en dehors de l'arène) : coordonnées affichées dans la légende. */
   onHover?: (cell: Cell | null) => void;
+  /** Retour d'un clic (mode Practice) : case verte (juste) ou rouge (faux). */
+  feedback?: { cell: Cell; ok: boolean } | null;
+  /** Numéros sur les ennemis (faux en Practice : un seul ennemi). */
+  showEnemyNumbers?: boolean;
 }
 
 /** Fond de carte : dépend seulement de la carte (mémoïsé, ~300 polygones). */
@@ -70,7 +74,16 @@ const Floor = memo(function Floor({ map }: { map: ArenaMap }) {
   );
 });
 
-export function MapView({ map, placement, aims, onLeftClick, onRightClick, onHover }: Props) {
+export function MapView({
+  map,
+  placement,
+  aims,
+  onLeftClick,
+  onRightClick,
+  onHover,
+  feedback = null,
+  showEnemyNumbers = true,
+}: Props) {
   const box = useMemo(() => cellsBox(map.cells, TILE)!, [map]);
   const hostRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<Viewport | null>(null);
@@ -141,10 +154,19 @@ export function MapView({ map, placement, aims, onLeftClick, onRightClick, onHov
   const onMouseMove = (e: React.MouseEvent) => changeHover(cellAt(e.clientX, e.clientY));
 
   const labelSize = view ? Math.max(TILE.h * 0.62, MIN_LABEL_PX / view.scale) : TILE.h * 0.62;
-  const label = (cell: Cell, n: number, className: string) => {
+  const diamond = (cell: Cell, className: string) => <polygon points={points(cellDiamond(cell, TILE))} className={className} />;
+  /** Numéro centré sur la case (`dy` en hauteurs de case, `size` relatif à la taille courante). */
+  const label = (cell: Cell, n: number, className: string, dy = 0, size = 1) => {
     const { x, y } = cellCenter(cell, TILE);
     return (
-      <text x={x} y={y} className={className} fontSize={labelSize} dominantBaseline="central" textAnchor="middle">
+      <text
+        x={x}
+        y={y + dy * TILE.h}
+        className={`cell-label ${className}`}
+        fontSize={labelSize * size}
+        dominantBaseline="central"
+        textAnchor="middle"
+      >
         {n}
       </text>
     );
@@ -164,46 +186,36 @@ export function MapView({ map, placement, aims, onLeftClick, onRightClick, onHov
         <svg width={viewport.width} height={viewport.height} className="mapview__svg">
           <g transform={`matrix(${view.scale} 0 0 ${view.scale} ${view.offsetX} ${view.offsetY})`}>
             <Floor map={map} />
-            {hover && <polygon points={points(cellDiamond(hover, TILE))} className="cell-hover-wash" />}
-            {aims.map((a) =>
-              a.status === 'ok' ? (
-                <g key={`aim-${a.n}`} data-aim={a.n}>
-                  <polygon points={points(cellDiamond(a.aim, TILE))} className="cell-target" />
-                  {label(a.aim, a.n, 'cell-label cell-label--target')}
-                </g>
-              ) : null,
+            {hover && diamond(hover, 'cell-hover-wash')}
+            {aims.map(
+              (a) =>
+                a.status === 'ok' && (
+                  <g key={`aim-${a.n}`} data-aim={a.n}>
+                    {diamond(a.aim, 'cell-target')}
+                    {label(a.aim, a.n, 'cell-label--target')}
+                  </g>
+                ),
             )}
             {placement.enemies.map((cell, i) => (
               <g key={`enemy-${cellKey(cell)}`} data-enemy={i + 1}>
-                <polygon points={points(cellDiamond(cell, TILE))} className="cell-enemy" />
-                {label(cell, i + 1, 'cell-label')}
+                {diamond(cell, 'cell-enemy')}
+                {showEnemyNumbers && label(cell, i + 1, '')}
               </g>
             ))}
-            {placement.player && (
-              <polygon points={points(cellDiamond(placement.player, TILE))} className="cell-player" data-player />
-            )}
+            {placement.player && <g data-player>{diamond(placement.player, 'cell-player')}</g>}
             {/* Case à viser occupée (ou déviation nulle) : contour pointillé + petit numéro en haut. */}
-            {aims.map((a) => {
-              if (a.status !== 'occupied' && a.status !== 'same') return null;
-              const { x, y } = cellCenter(a.aim, TILE);
-              return (
-                <g key={`aim-ring-${a.n}`} data-aim-ring={a.n}>
-                  <polygon points={points(cellDiamond(a.aim, TILE))} className="cell-target-ring" />
-                  <text
-                    x={x}
-                    y={y - TILE.h * 0.62}
-                    className="cell-label cell-label--ring"
-                    fontSize={labelSize * 0.8}
-                    dominantBaseline="central"
-                    textAnchor="middle"
-                  >
-                    {a.n}
-                  </text>
-                </g>
-              );
-            })}
+            {aims.map(
+              (a) =>
+                (a.status === 'occupied' || a.status === 'same') && (
+                  <g key={`aim-ring-${a.n}`} data-aim-ring={a.n}>
+                    {diamond(a.aim, 'cell-target-ring')}
+                    {label(a.aim, a.n, 'cell-label--ring', -0.62, 0.8)}
+                  </g>
+                ),
+            )}
+            {feedback && <g data-feedback={feedback.ok ? 'ok' : 'ko'}>{diamond(feedback.cell, feedback.ok ? 'cell-good' : 'cell-bad')}</g>}
             {/* Contour seul, au-dessus de tout : ne masque jamais une case occupée ni son numéro. */}
-            {hover && <polygon points={points(cellDiamond(hover, TILE))} className="cell-hover" data-hover />}
+            {hover && <g data-hover>{diamond(hover, 'cell-hover')}</g>}
           </g>
         </svg>
       )}
