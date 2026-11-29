@@ -274,6 +274,8 @@ input {
 
 .mapview__svg {
   display: block;
+  /* Les gestionnaires sont sur .mapview (coordonnées) : pas de détection de clic sur ~300 formes. */
+  pointer-events: none;
 }
 
 .tile {

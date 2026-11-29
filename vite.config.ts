@@ -13,7 +13,9 @@ export default defineConfig({
   },
   envPrefix: ['VITE_', 'TAURI_ENV_'],
   build: {
-    target: 'chrome105',
+    // WebView2 est toujours à jour : sortie plus compacte, pas de polyfill de préchargement.
+    target: 'chrome120',
+    modulePreload: { polyfill: false },
     sourcemap: false,
   },
   test: {
