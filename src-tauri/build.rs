@@ -1,6 +1,9 @@
-// Aucune commande d'application pour l'instant : la fenêtre n'utilise que des permissions de
-// base (capabilities/default.json). Quand une commande est ajoutée, la déclarer ici
-// (`AppManifest::commands`) et dans `generate_handler!` (src/lib.rs).
+// Commandes de l'application déclarées à Tauri : chacune reçoit une permission `allow-<commande>`
+// accordée par `capabilities/default.json`. Doit rester identique à `generate_handler!` (src/lib.rs).
+const COMMANDS: &[&str] = &["hide_main"];
+
 fn main() {
-    tauri_build::build()
+    let manifest = tauri_build::AppManifest::new().commands(COMMANDS);
+    tauri_build::try_build(tauri_build::Attributes::new().app_manifest(manifest))
+        .expect("échec de la préparation du build Tauri");
 }

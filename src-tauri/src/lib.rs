@@ -14,6 +14,7 @@ use std::sync::Mutex;
 use main_window::MAIN_LABEL;
 use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tauri_plugin_window_state::StateFlags;
 
 /// Remplace le raccourci afficher / masquer. En cas d'échec (pris par une autre application),
 /// l'ancien reste actif et la fonction renvoie `false`.
@@ -41,7 +42,14 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             main_window::show(app)
         }))
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        // Taille et position seulement : la visibilité est décidée par `setup` (jamais une fenêtre
+        // restée invisible si l'on a quitté pendant qu'elle était masquée), et le plugin ne
+        // prend pas le focus lui-même.
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION)
+                .build(),
+        )
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _shortcut, event| {
@@ -62,19 +70,27 @@ pub fn run() {
         .setup(|app| {
             let handle = app.handle();
             let current = settings::load(handle);
-            // Un raccourci déjà pris par une autre application n'empêche pas le démarrage.
-            if let Err(e) = app.global_shortcut().register(current.shortcut.as_str()) {
-                eprintln!("Raccourci {} indisponible : {e}", current.shortcut);
-            }
+            // Un raccourci déjà pris par une autre application n'empêche pas le démarrage : l'infobulle
+            // de l'icône le signale.
+            let shortcut_ok = match app.global_shortcut().register(current.shortcut.as_str()) {
+                Ok(()) => true,
+                Err(e) => {
+                    eprintln!("Raccourci {} indisponible : {e}", current.shortcut);
+                    false
+                }
+            };
             if current.no_focus {
                 main_window::set_steals_focus(handle, false);
             }
-            if let Err(e) = tray::init(handle, &current) {
+            if let Err(e) = tray::init(handle, &current, shortcut_ok) {
                 eprintln!("{e}");
             }
             app.manage(settings::State(Mutex::new(current)));
+            // Fenêtre créée invisible (tauri.conf.json) : affichée une fois position et focus réglés.
+            main_window::show(handle);
             Ok(())
         })
+        .invoke_handler(tauri::generate_handler![main_window::hide_main])
         .build(tauri::generate_context!())
         .expect("échec du démarrage de pi_tool")
         .run(|_app, event| {

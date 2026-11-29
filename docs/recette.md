@@ -27,3 +27,12 @@ Contrôles manuels sur l'application **installée** (Windows réel, Dofus ouvert
 - [ ] Onglet Practice : une situation s'affiche, le chronomètre tourne ; une bonne réponse passe à la suivante, une mauvaise révèle la bonne case.
 - [ ] Le record de série reste après relance de l'application.
 - [ ] Revenir sur Combat : les cases placées et le zoom sont toujours là.
+
+## Repos et focus (revue d'optimisation)
+
+- [ ] Gestionnaire des tâches, processus `msedgewebview2` : CPU ~0 fenêtre affichée sans y toucher ; masquée (raccourci et bouton Masquer), CPU et rendu ~0, y compris pendant une question Practice.
+- [ ] Quitter depuis la zone de notification fenêtre masquée, relancer : la fenêtre apparaît, à sa place, sans saut.
+- [ ] « Ne pas prendre le focus » coché, relancer pendant que Dofus a le focus : le jeu garde le clavier.
+- [ ] Double-clic sur l'icône de notification : la fenêtre reste affichée.
+- [ ] Ctrl+Alt+H pris par une autre application, lancer pi_tool : l'infobulle indique « raccourci indisponible ».
+- [ ] Masquer pendant une question Practice, attendre, réafficher : le chronomètre est cohérent.
