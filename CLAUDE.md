@@ -1,6 +1,6 @@
 # pi_tool
 
-Windows overlay for Dofus Unity, Comte Harebourg fight: shows, per enemy, the cell to aim at so the PI-transformed spell lands on it. Roadmap = GitHub issues #1–#17 (V1 overlay/grid → V2 vision → V3 PI engine).
+Windows overlay for Dofus Unity, Comte Harebourg fight: shows, per enemy, the cell to aim at so the PI-transformed spell lands on it. Roadmap = GitHub issues. **Current priority: V1-lite #23 (H1–H5 = #24–#28)** — small pinned always-on-top window, manual placement (left click = player, right click = enemies), HP slider → numbered target cells; no capture/vision. Earlier V1 overlay/V2 vision (#1, #2) done and parked; automatic V3 (#3) postponed.
 
 ## Hard rules
 - Visual analysis only: screen capture + overlay. NO input automation, NO memory reading, NO packet sniffing. Overlay must be click-through and never take focus.
