@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo } from '../lib/memo';
 import { closeWindow, hideWindow } from '../lib/tauri/window';
 
 export type Mode = 'helper' | 'practice';

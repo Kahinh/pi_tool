@@ -1,6 +1,7 @@
 // Carte isométrique (SVG) : rendu des cases, survol, zoom à la molette, clics de placement.
 // Aucune règle ici : le placement et les cases à viser arrivent tout calculés (src/features/).
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { memo } from '../lib/memo';
 import {
   cellCenter,
   cellDiamond,
@@ -230,7 +231,7 @@ export const MapView = memo(function MapView({
     return () => window.removeEventListener('blur', clear);
   }, [changeHover]);
 
-  const onMouseDown = (e: React.MouseEvent) => {
+  const onMouseDown = (e: MouseEvent) => {
     const cell = cellAt(e.clientX, e.clientY);
     if (!cell || tileKind(map, cell) !== 'floor') return;
     if (e.button === 0) onLeftClick(cell);
@@ -252,9 +253,9 @@ export const MapView = memo(function MapView({
         x={x}
         y={y + dy * TILE.h}
         className={`cell-label ${className}`}
-        fontSize={labelSize * size}
-        dominantBaseline="central"
-        textAnchor="middle"
+        font-size={labelSize * size}
+        dominant-baseline="central"
+        text-anchor="middle"
       >
         {n}
       </text>
