@@ -1,30 +1,99 @@
-# pi_tool
+# CLAUDE.md — pi_tool
 
-Windows overlay for Dofus Unity, Comte Harebourg fight: shows, per enemy, the cell to aim at so the PI-transformed spell lands on it. Roadmap = GitHub issues. **Next: V0 #29 (#30–#32)** = switch to Tauri 2 + React/TS (same stack, skills, agents, hooks, CI as `Kahinh/map_traveller`), archive this Python code (tag `python-archive`). **Then V1-lite #23 (#24–#28, #33)**: small movable always-on-top window, manual placement (left click = player, right click = enemies), wheel zoom, HP slider → numbered target cells. Overlay/vision/OCR removed for now.
+Petite application Windows (Tauri 2 + Rust + React/TypeScript/Vite), **toujours au premier plan**, pour le combat du Comte Harebourg (Dofus) : l'utilisateur place à la main son personnage et les ennemis sur la carte isométrique, règle son % de PV, et l'outil affiche, pour chaque ennemi numéroté, la case où lancer le sort pour que la confusion (PI) le fasse tomber sur lui. Dépôt **public**. Aucune interaction avec le jeu.
 
-## Hard rules
-- Visual analysis only: screen capture + overlay. NO input automation, NO memory reading, NO packet sniffing. Overlay must be click-through and never take focus.
-- Never invent the PI formula or map data. Unvalidated data stays `"validated": false`; code must refuse/hide output rather than show a guess (skill `pi-rules`).
-- Uncertain/stale detection ⇒ hide the indication, don't show it.
+Référence : les **invariants** ci-dessous, puis les skills (`.claude/skills/`), les issues GitHub (roadmap) et le [README](README.md) (comportement visible). En cas de doute, les invariants priment. L'ancienne version Python/Qt (overlay, vision, OCR) est abandonnée : elle reste dans l'historique (commit `1fb09ab`).
 
-## Navigate cheaply
-1. Read `CODEGRAPH.md` (auto-generated symbol map, `path:line`) before opening any file. Open only the lines you need.
-2. `python3 tools/codegraph.py find X | deps M | rdeps M | tests PATH`.
-3. Don't Read screenshots full-size: `./dev view IMG [x y w h]` → downscaled crop in `.cache/view/`.
+## Roadmap (issues GitHub)
 
-## Layers (enforced by `./dev check`)
-`core` (pure Python, no numpy/cv2/Qt/OS) ← `vision` (numpy/cv2 on BGR arrays) ; `platform` (Windows: Qt overlay, capture, window/DPI) ← `app` (wiring, state loop). `vision` and `platform` never import each other. Everything except `platform`/`app` must be testable on Linux.
+- **V0** #29 : socle Tauri (#30), harness Claude (#31), CI Windows + `.exe` (#32 ; la mise à jour automatique est mise de côté pour l'instant).
+- **V1-lite** #23 : fenêtre épinglée + raccourci (#24), carte iso + survol (#25), zoom molette (#33), placement clic gauche / droit + Reset (#26), slider PV → déviation (#27), cases à viser numérotées (#28).
+- Plus tard : mode Practice (#34), mise à jour automatique (#32).
 
-## Commands
-- `./dev check` — lint+format, graph/layer check, tests. One line when green. Run before every commit.
-- `./dev render IMG` — calibrated grid drawn on a capture (needs sidecar .json).
-- `./dev affected` — only tests touched by current diff (fast loop). `./dev test ARGS` — pytest passthrough.
-- `./dev eval` — circles precision/recall + HP reads on annotated captures. `./dev digits` — learn HP digit templates (sets `validated` only if every capture reads back).
-- Vision tests without captures use `tests/synth.py` (synthetic floor/rings/heart).
-- Windows: `dev.cmd …`. Qt tests run offscreen on Linux (needs libegl1).
-- Entry points: `pi-tool` (app/main.py), `pi-tool-map CAPTURE` (map editor).
-- A hook auto-formats edited .py files and refreshes CODEGRAPH.md; it only speaks on errors.
+## Commandes
 
-## Workflow
-Issue work → skill `issue`. Geometry → `grid`. PI rules → `pi-rules`. Screenshots/annotations/eval → `fixtures`. Overlay/capture/DPI → `win-platform`.
-Results & limits per issue go in `docs/LIMITS.md` (French, terse). Commit: `V1.1: <what> (#4)`.
+`npm run help` affiche le menu complet. **Utiliser les cibles du menu** plutôt que de reconstruire une commande.
+
+| Moment | Cible |
+|---|---|
+| Avant de commencer | `npm run context -- <mots>` |
+| Pendant le travail | `npm run check` (typecheck + lint + tests) |
+| Un seul test | `npm test -- tests/<fichier>.test.ts` |
+| Avant de rendre la main | `npm run check:full` (ajoute le build de la page) |
+| Rust | dans `src-tauri/` : `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` |
+| Après un push | `npm run ci:watch` |
+
+Le Rust compile sous Linux après installation des bibliothèques GTK ([docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)) ; version épinglée par `src-tauri/rust-toolchain.toml`. Le code `cfg(windows)` n'est vérifié que par la CI : le dire explicitement dans tout rapport.
+
+## Architecture
+
+```
+src/features/grid/     # PUR : cases (r, c) au format Pifus, projection iso et inverse (picking), rotations par quarts de tour ; vue / zoom (H6)
+src/features/map/      # PUR : lecture et validation de resources/maps/harebourg.json (H2)
+src/features/placement/# PUR : joueur / ennemis numérotés, clic gauche / droit, Reset (H3)
+src/features/pi/       # PUR : tranches de PV, cases à viser (H4, H5)
+src/components/        # React : rendu et interactions uniquement (TitleBar, carte, contrôles)
+src/app/               # App : état et composition
+src/lib/tauri/         # pont système (fenêtre) avec repli navigateur ; env.ts (IS_TAURI)
+src/styles/            # tokens.css (seule source des couleurs), app.css
+src-tauri/src/         # Rust : lib.rs (plugins, raccourci global Ctrl+Alt+H, cycle de vie), main_window.rs (afficher / masquer), tray.rs (zone de notification)
+src-tauri/capabilities/default.json  # permissions de la fenêtre, liste explicite
+resources/maps/harebourg.json  # carte du Comte (source Pifus citée, validated)
+resources/pi_rules.json        # règle PI (source Pifus citée, validated)
+docs/research/         # sources et observations (règle PI)
+scripts/               # help, context, version, ci-watch, dev-stop, make-icon
+tests/                 # Vitest (logique pure)
+```
+
+## Où commencer
+
+| Tâche | Lire en premier | Skill |
+|---|---|---|
+| Une issue V0 / V1-lite | l'issue GitHub, puis les fichiers ci-dessous | `feature-delivery` |
+| Cases, projection, picking, zoom | `src/features/grid/`, `tests/grid.test.ts` | `grid` |
+| Règle PI, cases à viser | `resources/pi_rules.json`, `src/features/pi/`, `docs/research/pi_rules.md` | `pi-rules` |
+| Visuel (carte, barre, slider, légende) | `src/styles/tokens.css`, `src/styles/app.css`, `src/components/` | `ui-da` |
+| Fenêtre, raccourci, notification | `src-tauri/src/`, `src-tauri/tauri.conf.json` | agent `tauri-rust` |
+| CI, version, installateur | `.github/workflows/windows.yml`, `scripts/version.mjs`, `docs/RELEASING.md` | `ci-release-windows` |
+| Bug signalé | reproduire par un test avant de corriger | `bugfix-root-cause` |
+
+## Ne pas toucher sans demander
+
+- `identifier` dans `tauri.conf.json` (les installations et la position mémorisée en dépendent).
+- Les données livrées `resources/` : seulement d'après une source citée ou une observation en jeu.
+- Les secrets GitHub, tout ce qui touche à une future clé de signature.
+- Un tag déjà publié, une Release publiée ; l'historique Git (réécriture, force-push).
+- Dans le doute sur la portée d'un changement : s'arrêter et demander.
+
+## Validation de l'interface
+
+Les tests ne voient ni un chevauchement, ni un texte illisible. Tout changement visuel se contrôle dans le navigateur (`npm run dev`, puis `npm run dev:stop`) :
+
+1. **Le texte d'abord** : état du DOM, `getComputedStyle`, `elementsFromPoint`, console sans erreur. Une capture ne vient qu'ensuite.
+2. **Taille** : fixer `#root` à 400 × 340 (taille d'ouverture) et vérifier aussi 280 × 220 (minimum).
+3. **Question précise** par capture (« le numéro 3 est-il lisible au zoom minimal ? »), jamais « est-ce joli ? ».
+4. **Deux tentatives de correction au maximum** à partir de captures ; au-delà, s'arrêter et montrer le résultat.
+5. Ce qui n'est visible que sur l'application installée (fenêtre devant Dofus, raccourci global, focus) est listé comme **non vérifié** et ajouté à [docs/recette.md](docs/recette.md).
+
+## Invariants (ne jamais enfreindre)
+
+1. **Aucune interaction avec le jeu** (CGU Ankama) : pas de lecture d'écran ni de mémoire, pas de sniffing, pas d'injection, aucun clic ni aucune touche envoyés, aucune automatisation. Le raccourci global est observé, jamais envoyé. L'utilisateur place tout à la main.
+2. **Aucune donnée inventée.** Carte et règle PI viennent d'une source citée (`source`) et portent `validated`. Si un fichier est illisible ou `validated: false`, l'interface le dit et n'affiche **aucune case à viser**.
+3. Grille, vue, placement et règle PI = **fonctions pures testées** dans `src/features/`, sans import de Tauri ni de React (règle ESLint).
+4. Une case = `{ r, c }` au format Pifus ; clé `"r,c"`. Une case absente de la carte (hors arène ou trou) ou un obstacle (`4`) ne reçoit jamais de joueur, d'ennemi ni de case à viser affichée comme valide.
+5. Placement : clic gauche = joueur (un seul), clic droit = ennemi ; recliquer retire ; numéro d'ennemi = position dans la liste (retirer le 3 fait du 4 le 3, le suivant ajouté prend le dernier numéro + 1). Reset vide les cases sans toucher au slider ni au zoom.
+6. Couleurs et tailles via `tokens.css` uniquement ; bleu joueur, rouge ennemi, jaune cible réservés à cet usage.
+7. Fenêtre : toujours au premier plan, masquée jamais détruite (l'état reste en mémoire), fermer = quitter. Permissions Tauri minimales (`capabilities/default.json`), pas de plugin shell, http, opener.
+8. **Réseau : aucun** pour l'instant (pas de télémétrie, pas de compte). Plus tard seulement : mise à jour depuis les Releases GitHub du dépôt (#32).
+9. Dépôt public : aucun secret, aucun `.env`, aucune ressource du jeu (sprites, images) redistribuée.
+
+## Workflow Claude
+
+- **Proportionner l'effort.** Petite modification à faible risque : la faire, lire le diff, `npm run check`. Une issue : skill `feature-delivery`.
+- **Fermer la boucle** : écrire, vérifier, lire la sortie, corriger. Trois tours au maximum sur un même échec, puis exposer le problème (skill `review-loop`).
+- **Garder la trace des frictions** dans `docs/agent-notes.md` ; une erreur vue deux fois devient un test, un script ou une règle.
+- Si une règle ne semble pas s'appliquer et que sa raison n'est pas claire : s'arrêter et demander.
+- Recherche de code : `npm run context -- <mots>`, CodeGraph si l'index existe (`codegraph query <nom>`), puis lecture ciblée.
+- Agents (`.claude/agents/`) : `architecte` → `implementation` → `reviewer` (tâche moyenne ou complexe). Spécialistes : `tauri-rust`, `ui-da`.
+- Commits : `V0.x : …` / `V1-lite : … (#n)`, en français ; ne committer et ne pousser qu'à la demande (skill `commit-and-push-on-request`), sur la branche de travail.
+- Langue : français pour la doc, l'interface et les commits.

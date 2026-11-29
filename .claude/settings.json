@@ -2,32 +2,46 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
-      "Bash(./dev:*)",
-      "Bash(uv run:*)",
-      "Bash(uv sync:*)",
-      "Bash(python3 tools/codegraph.py:*)",
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "mcp__github__issue_read",
-      "mcp__github__list_issues"
+      "Bash(git status *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git branch *)",
+      "Bash(git fetch *)",
+      "Bash(git ls-files *)",
+      "Bash(git add *)",
+      "Bash(npm run *)",
+      "Bash(npm test *)",
+      "Bash(npm ci)",
+      "Bash(npm install)",
+      "Bash(npx vitest *)",
+      "Bash(npx tsc *)",
+      "Bash(npx tauri info)",
+      "Bash(cargo fmt *)",
+      "Bash(cargo clippy *)",
+      "Bash(cargo test *)",
+      "Bash(codegraph *)",
+      "Bash(sqlite3 .codegraph/codegraph.db *)",
+      "Bash(gh run *)",
+      "Bash(gh pr *)",
+      "Bash(gh issue *)",
+      "Bash(node .claude/hooks/*)"
     ],
-    "deny": [
-      "Read(./.venv/**)",
-      "Read(./uv.lock)"
-    ]
+    "deny": ["Read(./.env)", "Read(./.env.*)"]
   },
   "hooks": {
     "SessionStart": [
-      { "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session_start.sh" }] }
+      { "hooks": [{ "type": "command", "command": "node .claude/hooks/codegraph-sync.js", "timeout": 60 }] }
+    ],
+    "PreToolUse": [
+      { "matcher": "Edit|Write|MultiEdit", "hooks": [{ "type": "command", "command": "node .claude/hooks/guard-generated.js" }] }
     ],
     "PostToolUse": [
       {
         "matcher": "Edit|Write|MultiEdit",
-        "hooks": [{ "type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post_edit.sh" }]
+        "hooks": [{ "type": "command", "command": "node .claude/hooks/typecheck-on-edit.js", "timeout": 120 }]
       }
     ]
-  }
+  },
+  "statusLine": { "type": "command", "command": "node .claude/statusline.js", "padding": 0 }
 }

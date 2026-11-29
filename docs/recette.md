@@ -1,0 +1,13 @@
+# Recette sous Windows
+
+Contrôles manuels sur l'application **installée** (Windows réel, Dofus ouvert). Les tests et la CI prouvent que le code compile et que la logique est juste, pas ce que voit l'utilisateur. Un échec devient une issue.
+
+## Fenêtre (H1 #24)
+
+- [ ] Installation sans droits administrateur ; avertissement SmartScreen noté.
+- [ ] La fenêtre reste au-dessus de Dofus en fenêtré et en plein écran fenêtré.
+- [ ] Glisser la barre de titre la déplace ; après relance, elle revient au même endroit et à la même taille.
+- [ ] Ctrl+Alt+H l'affiche et la masque, y compris quand Dofus a le focus ; le contenu est conservé.
+- [ ] Icône de notification : clic gauche affiche / masque ; menu Afficher, Quitter.
+- [ ] Second lancement : la fenêtre existante revient au premier plan, pas de deuxième instance.
+- [ ] Cliquer dans la fenêtre : Dofus perd-il le focus clavier ? (noter le résultat)

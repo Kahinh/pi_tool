@@ -1,12 +1,24 @@
 ---
 name: grid
-description: Dofus isometric grid conventions (cell ids, map coords, screen affine calibration, rotations, diamonds). Use for any code touching cells, calibration, overlay drawing or PI geometry.
+description: Géométrie de la carte du Comte dans pi_tool — cases (r, c) au format Pifus, projection isométrique, picking, rotations par quarts de tour, vue (zoom à la molette). À utiliser pour tout code qui touche src/features/grid, le dessin de la carte ou le passage écran ↔ case.
 ---
 
-Implementation: `src/pi_tool/core/grid.py` (tested exhaustively on all 560 cells). Don't re-derive; reuse.
+# grid
 
-- 560 cells = 14 cols × 40 staggered rows. `cell = row*14 + col`; odd rows shifted right by half a cell.
-- Map coords (x, y) (Dofus MapPoint convention): cell 0 = (0,0), cell 1 = (1,1), cell 14 = (1,0), cell 28 = (1,-1). Axes follow the iso diagonals; a cell is a unit square ⇒ rotations (`rotate90`), symmetries, distance (Manhattan) are exact integer ops. `xy_to_cell` returns None off-map.
-- Screen: `Calibration` affine `p = origin + x·u + y·v`, in client-area **physical** pixels. Ideal basis `u=(W/2,H/2)`, `v=(W/2,-H/2)`. `Calibration.fit` (≥3 non-collinear reference cells, least squares) handles any resolution, black bars, ultrawide, zoom. `cell_at(px,py)` is exact (round fractional map coords).
-- Calibration profile = origin/u/v relative to the game client rect, so window move/resize = re-anchor, not re-fit (check aspect changes against captures: Unity may letterbox).
-- Open questions to validate on captures (record in docs/LIMITS.md): whether Unity keeps the 560-cell layout for Harebourg; screen direction of `rotate90(+1)` (y axis points up-right on screen).
+Implémentation : `src/features/grid/` (pure, testée dans `tests/grid.test.ts`). Ne pas redériver : réutiliser.
+
+## Conventions
+
+- Une case = `{ r, c }` entiers, **coordonnées de Pifus** (pas d'identifiant Dofus 0–559, pas de pixels). Clé texte `"r,c"` (`cellKey`, `parseCellKey`) : le même format que `resources/maps/harebourg.json`.
+- Projection : `x = (c − r)·W/2`, `y = (c + r)·H/2` (`cellCenter`, `cellDiamond` : haut, droite, bas, gauche). W = largeur d'un losange, H = W/2.
+- Dans l'espace (r, c), une case est le carré unité centré sur ses coordonnées : `pointToCell` arrondit r et c séparément (inverse exact de `cellCenter`). Ne jamais tester « point dans le losange » à la main.
+- `cellsBox` : rectangle englobant des losanges, pour ajuster la carte à la fenêtre.
+- Rotation : `rotateDelta(dr, dc, q)` applique q fois `(dr, dc) → (−dc, dr)` (modulo 4, sans `-0`) ; `rotateAround(cell, center, q)`. C'est la convention de Pifus : q = 1 « Gauche / 90° horaire », 2 « Miroir », 3 « Droite / 90° contre-horaire ».
+
+## Carte
+
+`resources/maps/harebourg.json` : `tiles["r,c"]` = 1 (jouable) ou 4 (obstacle : non ciblable, bloque la ligne de vue). Case absente = hors arène **ou trou** à l'intérieur : on ne la dessine pas et on n'y place rien. Source citée (Pifus), `validated: true` (accord de l'utilisateur du 2026-11-29). Ne jamais ajouter ni retirer une case de mémoire.
+
+## Vue
+
+La transformation vue ↔ carte (zoom centré sur le curseur, bornes, recentrage au zoom minimal) est une fonction pure de `src/features/grid/` (issue H6 #33). Le picking passe toujours par l'inverse de la vue puis `pointToCell`.
