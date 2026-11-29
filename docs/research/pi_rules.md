@@ -1,6 +1,6 @@
 # Règles du PI — recherche (#27)
 
-Statut : **non validé en jeu**. `data/pi_rules.json` reste `validated: false` tant que chaque tranche n'est pas confirmée par une observation dans `pi_observations.csv`.
+Statut : **validé par l’utilisateur le 2026-11-29** (Pifus jugé fiable). Données : `resources/pi_rules.json`.
 
 ## Source principale : Pifus (simulateur Harebourg d'Ioptimisation)
 https://pifus.ioptimisation.fr/ — code lu le 2026-11-29 (`js/simulator.js?v=36`, `getDeflectedTarget`, `js/langue.js?v=9`).

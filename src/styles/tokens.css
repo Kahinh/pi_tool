@@ -1,0 +1,27 @@
+/* Seule source des couleurs et tailles (invariant « couleurs via tokens.css »). */
+:root {
+  color-scheme: dark;
+  --pt-bg: #1d1f2b;
+  --pt-surface: #262938;
+  --pt-border: #3a3e52;
+  --pt-text: #e8e9f0;
+  --pt-text-muted: #9a9db0;
+  --pt-danger: #e5484d;
+
+  /* Cases de la carte */
+  --pt-tile: #3b4157;
+  --pt-tile-alt: #363c51;
+  --pt-tile-edge: #2a2e3f;
+  --pt-obstacle: #15161e;
+  --pt-obstacle-top: #4a4e60;
+  --pt-hover: #ffffff;
+  --pt-player: #3b82f6;
+  --pt-enemy: #e5484d;
+  --pt-target: #f5c518;
+  --pt-number: #ffffff;
+  --pt-number-on-target: #1d1f2b;
+
+  --pt-titlebar-h: 26px;
+  --pt-radius: 6px;
+  --pt-font: 'Segoe UI', system-ui, sans-serif;
+}

@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "validated": true,
+  "validatedBy": "Utilisateur, 2026-11-29 : règle de Pifus considérée comme fiable.",
+  "source": "https://pifus.ioptimisation.fr/js/simulator.js?v=36 (getDeflectedTarget), relevé le 2026-11-29",
+  "_doc": "Case à viser = joueur + R^(quarterTurns + coups au CàC)(ennemi - joueur), avec R(dr, dc) = (-dc, dr). Tranches en % entiers, bornes incluses.",
+  "brackets": [
+    {
+      "min": 90,
+      "max": 100,
+      "quarterTurns": 1,
+      "label": "90° horaire"
+    },
+    {
+      "min": 75,
+      "max": 89,
+      "quarterTurns": 3,
+      "label": "90° contre-horaire"
+    },
+    {
+      "min": 45,
+      "max": 74,
+      "quarterTurns": 2,
+      "label": "180°"
+    },
+    {
+      "min": 30,
+      "max": 44,
+      "quarterTurns": 3,
+      "label": "90° contre-horaire"
+    },
+    {
+      "min": 0,
+      "max": 29,
+      "quarterTurns": 1,
+      "label": "90° horaire"
+    }
+  ],
+  "melee": {
+    "quarterTurnsPerHit": 1,
+    "maxHits": 10,
+    "_doc": "Chaque ligne de dommage reçue au corps à corps ajoute un quart de tour (contre-horaire selon Pifus)."
+  }
+}

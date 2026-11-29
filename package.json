@@ -1,0 +1,43 @@
+{
+  "name": "pi-tool",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Helper PI du Comte Harebourg (Dofus) : petite fenêtre épinglée, placement manuel, cases à viser.",
+  "type": "module",
+  "scripts": {
+    "help": "node scripts/help.mjs",
+    "dev": "vite",
+    "dev:stop": "node scripts/dev-stop.mjs",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run lint && npm test",
+    "check:full": "npm run check && npm run build",
+    "ci:watch": "node scripts/ci-watch.mjs",
+    "context": "node scripts/context.mjs",
+    "tauri": "tauri",
+    "version:set": "node scripts/version.mjs"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.13.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@tauri-apps/cli": "^2.13.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}
