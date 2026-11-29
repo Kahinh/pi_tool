@@ -28,6 +28,8 @@
   --pt-tile-stroke-w: 1;
   --pt-mark-stroke-w: 2;
   --pt-hover-stroke-w: 1.5;
+  --pt-unit-stroke-w: 1.25;
+  --pt-pair-stroke-w: 3;
 
   --pt-titlebar-h: 26px;
   --pt-controls-h: 34px;
@@ -43,5 +45,6 @@
   --pt-tab-h: 20px;
   --pt-label-halo-w: 3px;
   --pt-radius: 6px;
+  --pt-radius-sm: 3px;
   --pt-font: 'Segoe UI', system-ui, sans-serif;
 }

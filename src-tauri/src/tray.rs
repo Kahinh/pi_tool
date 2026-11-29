@@ -1,6 +1,9 @@
 //! Icône de la zone de notification : clic gauche = afficher / masquer ; menu Afficher,
 //! Raccourci (choix mémorisé), « Ne pas prendre le focus du jeu », Quitter.
 
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
 use tauri::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Manager, Wry};
@@ -12,14 +15,32 @@ const MENU_NO_FOCUS: &str = "no-focus";
 const MENU_QUIT: &str = "quit";
 const SHORTCUT_PREFIX: &str = "shortcut:";
 
-pub fn init(app: &AppHandle, current: &settings::Settings) -> Result<(), String> {
+/// Un second clic gauche reçu avant ce délai est ignoré : un double-clic n'affiche pas puis
+/// ne remasque pas aussitôt la fenêtre.
+const CLICK_DEBOUNCE: Duration = Duration::from_millis(400);
+static LAST_CLICK: Mutex<Option<Instant>> = Mutex::new(None);
+
+/// Vrai si un clic à `now` doit agir, le précédent ayant eu lieu à `previous` (pur, testé).
+fn accepts_click(previous: Option<Instant>, now: Instant) -> bool {
+    previous.is_none_or(|at| now.saturating_duration_since(at) >= CLICK_DEBOUNCE)
+}
+
+fn tooltip(shortcut: &str, ok: bool) -> String {
+    if ok {
+        format!("pi_tool ({shortcut})")
+    } else {
+        format!("pi_tool (raccourci {shortcut} indisponible)")
+    }
+}
+
+pub fn init(app: &AppHandle, current: &settings::Settings, shortcut_ok: bool) -> Result<(), String> {
     let err = |e: tauri::Error| format!("Zone de notification impossible : {e}");
     let show = MenuItem::with_id(app, MENU_SHOW, "Afficher", true, None::<&str>).map_err(err)?;
     let shortcut_items = settings::SHORTCUTS
         .iter()
         .map(|k| {
             let id = format!("{SHORTCUT_PREFIX}{k}");
-            CheckMenuItem::with_id(app, id, *k, true, *k == current.shortcut, None::<&str>)
+            CheckMenuItem::with_id(app, id, *k, true, shortcut_ok && *k == current.shortcut, None::<&str>)
         })
         .collect::<Result<Vec<_>, _>>()
         .map_err(err)?;
@@ -42,7 +63,7 @@ pub fn init(app: &AppHandle, current: &settings::Settings) -> Result<(), String>
     let menu = Menu::with_items(app, &[&show, &shortcuts, &no_focus, &sep, &quit]).map_err(err)?;
 
     let mut builder = TrayIconBuilder::with_id("pi-tool")
-        .tooltip(format!("pi_tool ({})", current.shortcut))
+        .tooltip(tooltip(&current.shortcut, shortcut_ok))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| on_menu_event(app, &event, &shortcut_items, &no_focus))
@@ -72,7 +93,7 @@ fn on_menu_event(app: &AppHandle, event: &MenuEvent, shortcuts: &[CheckMenuItem<
             if applied {
                 update(app, |s| s.shortcut = key.to_string());
                 if let Some(tray) = app.tray_by_id("pi-tool") {
-                    let _ = tray.set_tooltip(Some(format!("pi_tool ({key})")));
+                    let _ = tray.set_tooltip(Some(tooltip(key, true)));
                 }
             }
             // Une seule case cochée : celle du raccourci réellement actif.
@@ -103,6 +124,32 @@ fn on_tray_icon_event(tray: &TrayIcon, event: TrayIconEvent) {
         ..
     } = event
     {
-        main_window::toggle(tray.app_handle());
+        let now = Instant::now();
+        let Ok(mut last) = LAST_CLICK.lock() else { return };
+        let accepted = accepts_click(*last, now);
+        *last = Some(now);
+        drop(last);
+        if accepted {
+            main_window::toggle(tray.app_handle());
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quick_second_click_is_ignored() {
+        let t = Instant::now();
+        assert!(accepts_click(None, t));
+        assert!(!accepts_click(Some(t), t + Duration::from_millis(200)));
+        assert!(accepts_click(Some(t), t + CLICK_DEBOUNCE));
+    }
+
+    #[test]
+    fn tooltip_says_when_shortcut_is_unavailable() {
+        assert_eq!(tooltip("F9", true), "pi_tool (F9)");
+        assert!(tooltip("F9", false).contains("indisponible"));
     }
 }

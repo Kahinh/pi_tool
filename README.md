@@ -7,7 +7,8 @@ Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte H
 ## Utilisation
 
 - **Clic gauche** sur une case : ma position (bleu). Recliquer l'enlève ; cliquer ailleurs la déplace.
-- **Clic droit** : un ennemi (rouge, numéroté 1, 2, 3…). Recliquer l'enlève ; les numéros suivants descendent d'un cran.
+- **Clic droit** : un ennemi (rouge, numéroté 1, 2, 3…). Recliquer l'enlève ; les numéros suivants descendent d'un cran. Un clic droit sur moi ou un clic gauche sur un ennemi ne font rien (pas d'effacement par erreur).
+- Survoler un ennemi ou sa case jaune entoure la paire. Un ennemi dont la case à viser n'existe pas est atténué, en pointillé.
 - **% de PV** : slider ou saisie directe du nombre (molette : ±1). La déviation totale s'affiche à côté : « 90° ↻ » (horaire), « 90° ↺ » (contre-horaire), « 180° ».
 - **CàC − / +** : coups reçus au corps à corps ce tour (chacun ajoute 90° contre-horaire).
 - Pour chaque ennemi n, la case **jaune n** est celle où lancer le sort. « Hors carte : n » en bas si elle n'existe pas (bord, trou, obstacle) ; contour jaune pointillé si elle est occupée.

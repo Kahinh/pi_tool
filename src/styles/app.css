@@ -72,6 +72,7 @@ input {
 /* Onglets */
 .tabs {
   display: flex;
+  margin-left: auto;
   gap: var(--pt-space-half);
   margin-right: var(--pt-space-2);
 }
@@ -173,19 +174,24 @@ input {
 }
 
 .controls__hp-input {
-  width: 3ch;
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid var(--pt-border);
-  background: transparent;
+  width: 3.4ch;
+  padding: 0 1px;
+  border: 1px solid var(--pt-border);
+  border-radius: var(--pt-radius-sm);
+  background: var(--pt-bg);
+  cursor: text;
   text-align: right;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
+.controls__hp-input:hover {
+  border-color: var(--pt-text-muted);
+}
+
 .controls__hp-input:focus {
   outline: none;
-  border-bottom-color: var(--pt-player);
+  border-color: var(--pt-player);
 }
 
 .controls__hp-value {
@@ -197,8 +203,8 @@ input {
 
 .controls__pi {
   flex-shrink: 0;
-  font-size: var(--pt-font-size-sm);
-  color: var(--pt-text-muted);
+  font-weight: 600;
+  color: var(--pt-text);
   white-space: nowrap;
 }
 
@@ -211,7 +217,8 @@ input {
 }
 
 @media (max-width: 320px) {
-  .controls__melee-name {
+  .titlebar__name,
+  .legend__cell {
     display: none;
   }
 }
@@ -295,12 +302,43 @@ input {
   vector-effect: non-scaling-stroke;
 }
 
+.mapview--blocked {
+  cursor: not-allowed;
+}
+
+.cell-player,
+.cell-enemy {
+  stroke: var(--pt-number);
+  stroke-width: var(--pt-unit-stroke-w);
+  vector-effect: non-scaling-stroke;
+}
+
 .cell-player {
   fill: var(--pt-player);
 }
 
+.cell-player-mark {
+  fill: var(--pt-number);
+  pointer-events: none;
+}
+
 .cell-enemy {
   fill: var(--pt-enemy);
+}
+
+/* Ennemi dont la case à viser n'existe pas : rouge atténué, contour pointillé. */
+.cell-enemy--no-aim {
+  fill-opacity: 0.45;
+  stroke-dasharray: var(--pt-target-ring-dash);
+}
+
+/* Paire ennemi ↔ case à viser sous la souris. */
+.cell-pair {
+  fill: none;
+  stroke: var(--pt-hover);
+  stroke-width: var(--pt-pair-stroke-w);
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
 }
 
 .cell-good {

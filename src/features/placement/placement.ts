@@ -17,21 +17,22 @@ const withoutEnemy = (p: Placement, cell: Cell): readonly Cell[] => p.enemies.fi
 export const enemyNumber = (p: Placement, cell: Cell): number => p.enemies.findIndex((e) => sameCell(e, cell)) + 1;
 
 /**
- * Clic gauche : la case devient le joueur (l'ancienne case du joueur est libérée, un ennemi sur
- * la case est retiré) ; clic sur le joueur = le retirer. `placeable` faux : rien ne change.
+ * Clic gauche : la case devient le joueur (l'ancienne case du joueur est libérée) ; clic sur le
+ * joueur = le retirer. Clic gauche sur un ennemi : rien (un clic de travers ne doit pas effacer
+ * un ennemi ni renuméroter les autres). `placeable` faux : rien ne change.
  */
 export function leftClick(p: Placement, cell: Cell, placeable: boolean): Placement {
-  if (!placeable) return p;
+  if (!placeable || enemyNumber(p, cell) > 0) return p;
   if (isPlayer(p, cell)) return { ...p, player: null };
-  return { player: cell, enemies: withoutEnemy(p, cell) };
+  return { ...p, player: cell };
 }
 
 /**
- * Clic droit : ajoute un ennemi (numéro suivant) ; clic sur un ennemi = le retirer ; clic sur
- * le joueur = la case devient un ennemi et le joueur est retiré. `placeable` faux : rien.
+ * Clic droit : ajoute un ennemi (numéro suivant) ; clic sur un ennemi = le retirer. Clic droit
+ * sur le joueur : rien (le joueur ne disparaît pas par erreur). `placeable` faux : rien.
  */
 export function rightClick(p: Placement, cell: Cell, placeable: boolean): Placement {
-  if (!placeable) return p;
+  if (!placeable || isPlayer(p, cell)) return p;
   if (enemyNumber(p, cell) > 0) return { ...p, enemies: withoutEnemy(p, cell) };
-  return { player: isPlayer(p, cell) ? null : p.player, enemies: [...p.enemies, cell] };
+  return { ...p, enemies: [...p.enemies, cell] };
 }

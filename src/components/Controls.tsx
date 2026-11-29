@@ -1,5 +1,5 @@
 // Barre de contrôles au-dessus de la carte : % de PV (slider + saisie), coups au CàC, Reset.
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { parseHpPercent } from '../features/pi';
 
 interface Props {
@@ -11,11 +11,13 @@ interface Props {
   maxMelee: number;
   onMelee: (n: number) => void;
   onReset: () => void;
+  /** Bornes basses des tranches de PV (sauf 0) : repères sur le slider. */
+  thresholds: readonly number[];
 }
 
 const step = (hp: number, deltaY: number) => Math.min(Math.max(hp + (deltaY < 0 ? 1 : -1), 0), 100);
 
-export function Controls({ hp, onHp, deviation, melee, maxMelee, onMelee, onReset }: Props) {
+export const Controls = memo(function Controls({ hp, onHp, deviation, melee, maxMelee, onMelee, onReset, thresholds }: Props) {
   // Texte libre seulement pendant la frappe (null sinon : le champ affiche la valeur courante).
   const [text, setText] = useState<string | null>(null);
   const commit = () => {
@@ -38,6 +40,7 @@ export function Controls({ hp, onHp, deviation, melee, maxMelee, onMelee, onRese
               const v = parseHpPercent(e.currentTarget.value);
               if (v !== null) onHp(v);
             }}
+            onFocus={(e) => e.currentTarget.select()}
             onBlur={commit}
             onKeyDown={(e) => e.key === 'Enter' && commit()}
             onWheel={(e) => onHp(step(hp, e.deltaY))}
@@ -46,6 +49,7 @@ export function Controls({ hp, onHp, deviation, melee, maxMelee, onMelee, onRese
         </label>
         <input
           type="range"
+          list="hp-thresholds"
           min={0}
           max={100}
           step={1}
@@ -54,6 +58,11 @@ export function Controls({ hp, onHp, deviation, melee, maxMelee, onMelee, onRese
           onInput={(e) => onHp(Number(e.currentTarget.value))}
           onWheel={(e) => onHp(step(hp, e.deltaY))}
         />
+        <datalist id="hp-thresholds">
+          {thresholds.map((t) => (
+            <option key={t} value={t} />
+          ))}
+        </datalist>
       </div>
       <span className="controls__pi" data-testid="pi-label" title={deviation?.long ?? 'Règle PI non disponible'}>
         {deviation?.short ?? '—'}
@@ -81,4 +90,4 @@ export function Controls({ hp, onHp, deviation, melee, maxMelee, onMelee, onRese
       </button>
     </div>
   );
-}
+});

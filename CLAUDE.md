@@ -37,7 +37,7 @@ src/components/        # React : rendu et interactions uniquement (TitleBar + on
 src/app/               # App : état et composition
 src/lib/tauri/         # pont système (fenêtre) avec repli navigateur ; env.ts (IS_TAURI)
 src/styles/            # tokens.css (seule source des couleurs), app.css
-src-tauri/src/         # Rust : lib.rs (plugins, raccourci global, cycle de vie), main_window.rs (afficher / masquer, focus), tray.rs (zone de notification), settings.rs (raccourci + focus mémorisés)
+src-tauri/src/         # Rust : lib.rs (plugins, raccourci global, cycle de vie), main_window.rs (afficher / masquer, WebView au repos une fois masquée, focus, commande hide_main), tray.rs (zone de notification), settings.rs (raccourci + focus mémorisés)
 src-tauri/capabilities/default.json  # permissions de la fenêtre, liste explicite
 resources/maps/harebourg.json  # carte du Comte (source Pifus citée, validated)
 resources/pi_rules.json        # règle PI (source Pifus citée, validated)
@@ -82,7 +82,7 @@ Les tests ne voient ni un chevauchement, ni un texte illisible. Tout changement 
 2. **Aucune donnée inventée.** Carte et règle PI viennent d'une source citée (`source`) et portent `validated`. Si un fichier est illisible ou `validated: false`, l'interface le dit et n'affiche **aucune case à viser**.
 3. Grille, vue, placement et règle PI = **fonctions pures testées** dans `src/features/`, sans import de Tauri ni de React (règle ESLint).
 4. Une case = `{ r, c }` au format Pifus ; clé `"r,c"`. Une case absente de la carte (hors arène ou trou) ou un obstacle (`4`) ne reçoit jamais de joueur, d'ennemi ni de case à viser affichée comme valide.
-5. Placement : clic gauche = joueur (un seul), clic droit = ennemi ; recliquer retire ; numéro d'ennemi = position dans la liste (retirer le 3 fait du 4 le 3, le suivant ajouté prend le dernier numéro + 1). Reset vide les cases sans toucher au slider ni au zoom.
+5. Placement : clic gauche = joueur (un seul), clic droit = ennemi ; recliquer retire ; un clic croisé (droit sur le joueur, gauche sur un ennemi) ne fait rien ; numéro d'ennemi = position dans la liste (retirer le 3 fait du 4 le 3, le suivant ajouté prend le dernier numéro + 1). Reset vide les cases sans toucher au slider ni au zoom.
 6. Couleurs et tailles via `tokens.css` uniquement ; bleu joueur, rouge ennemi, jaune cible réservés à cet usage.
 7. Fenêtre : toujours au premier plan, masquée jamais détruite (l'état reste en mémoire), fermer = quitter. Permissions Tauri minimales (`capabilities/default.json`), pas de plugin shell, http, opener.
 8. **Réseau : aucun** pour l'instant (pas de télémétrie, pas de compte). Plus tard seulement : mise à jour depuis les Releases GitHub du dépôt (#32).
