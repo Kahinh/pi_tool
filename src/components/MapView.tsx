@@ -1,6 +1,7 @@
 // Carte isométrique (SVG) : rendu des cases, survol, zoom à la molette, clics de placement.
 // Aucune règle ici : le placement et les cases à viser arrivent tout calculés (src/features/).
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { memo } from '../lib/memo';
 import {
   cellCenter,
   cellDiamond,
@@ -46,30 +47,62 @@ interface Props {
   numbered?: boolean;
 }
 
-/** Fond de carte : dépend seulement de la carte (mémoïsé, ~300 polygones). */
+const subpath = (pts: readonly Point[]): string =>
+  `M${pts.map((p) => `${p.x} ${p.y}`).join('L')}Z`;
+
+/**
+ * Fond de carte en cinq tracés SVG (cases claires, foncées, deux faces et dessus des obstacles) au
+ * lieu d'environ 300 polygones : DOM minuscule, rendu et rastérisation plus rapides. Calculé une
+ * fois par carte. Les dessus d'obstacles viennent après toutes les faces : un bloc devant recouvre
+ * les faces de celui de derrière.
+ */
+const floorPaths = new WeakMap<ArenaMap, Record<'tile' | 'alt' | 'side' | 'sideDark' | 'top', string>>();
+function floorOf(map: ArenaMap) {
+  let paths = floorPaths.get(map);
+  if (paths) return paths;
+  const out = { tile: '', alt: '', side: '', sideDark: '', top: '' };
+  const rise = TILE.h * OBSTACLE_RISE;
+  const up = (p: Point): Point => ({ x: p.x, y: p.y - rise });
+  for (const cell of map.cells) {
+    const d = cellDiamond(cell, TILE);
+    if (tileKind(map, cell) === 'floor') {
+      if (isDarkTile(cell)) out.alt += subpath(d);
+      else out.tile += subpath(d);
+      continue;
+    }
+    const [top, right, bottom, left] = d;
+    out.side += subpath([left, bottom, up(bottom), up(left)]);
+    out.sideDark += subpath([bottom, right, up(right), up(bottom)]);
+    out.top += subpath([up(top), up(right), up(bottom), up(left)]);
+  }
+  floorPaths.set(map, (paths = out));
+  return paths;
+}
+
+/** Sol plat : dessiné sous les cases colorées. */
 const Floor = memo(function Floor({ map }: { map: ArenaMap }) {
+  const f = floorOf(map);
   return (
-    <g>
-      {map.cells.map((cell) => {
-        const kind = tileKind(map, cell);
-        const d = cellDiamond(cell, TILE);
-        if (kind === 'floor') {
-          return (
-            <polygon key={cellKey(cell)} points={points(d)} className={isDarkTile(cell) ? 'tile tile--alt' : 'tile'} />
-          );
-        }
-        // Obstacle : bloc surélevé (deux faces + dessus).
-        const rise = TILE.h * OBSTACLE_RISE;
-        const [top, right, bottom, left] = d;
-        const up = (p: Point): Point => ({ x: p.x, y: p.y - rise });
-        return (
-          <g key={cellKey(cell)} className="obstacle">
-            <polygon points={points([left, bottom, up(bottom), up(left)])} className="obstacle__side" />
-            <polygon points={points([bottom, right, up(right), up(bottom)])} className="obstacle__side obstacle__side--dark" />
-            <polygon points={points([up(top), up(right), up(bottom), up(left)])} className="obstacle__top" />
-          </g>
-        );
-      })}
+    <g data-floor>
+      <path d={f.tile} className="tile" />
+      <path d={f.alt} className="tile tile--alt" />
+    </g>
+  );
+});
+
+/**
+ * Obstacles en relief : dessinés AU-DESSUS des cases colorées, comme dans le jeu, un bloc cache
+ * ce qui est derrière lui (une case marquée juste derrière le rocher ne passe plus devant). Un
+ * bloc ne déborde jamais vers l'avant : les cases devant restent entières. Les numéros sont
+ * dessinés après, toujours lisibles.
+ */
+const Blocks = memo(function Blocks({ map }: { map: ArenaMap }) {
+  const f = floorOf(map);
+  return (
+    <g data-blocks>
+      <path d={f.side} className="obstacle__side" />
+      <path d={f.sideDark} className="obstacle__side obstacle__side--dark" />
+      <path d={f.top} className="obstacle__top" />
     </g>
   );
 });
@@ -198,7 +231,7 @@ export const MapView = memo(function MapView({
     return () => window.removeEventListener('blur', clear);
   }, [changeHover]);
 
-  const onMouseDown = (e: React.MouseEvent) => {
+  const onMouseDown = (e: MouseEvent) => {
     const cell = cellAt(e.clientX, e.clientY);
     if (!cell || tileKind(map, cell) !== 'floor') return;
     if (e.button === 0) onLeftClick(cell);
@@ -220,9 +253,9 @@ export const MapView = memo(function MapView({
         x={x}
         y={y + dy * TILE.h}
         className={`cell-label ${className}`}
-        fontSize={labelSize * size}
-        dominantBaseline="central"
-        textAnchor="middle"
+        font-size={labelSize * size}
+        dominant-baseline="central"
+        text-anchor="middle"
       >
         {n}
       </text>
@@ -245,19 +278,11 @@ export const MapView = memo(function MapView({
           <g transform={`matrix(${view.scale} 0 0 ${view.scale} ${view.offsetX} ${view.offsetY})`}>
             <Floor map={map} />
             {hover && !hoverIsObstacle && diamond(hover, 'cell-hover-wash')}
-            {aims.map(
-              (a) =>
-                a.status === 'ok' && (
-                  <g key={`aim-${a.n}`} data-aim={a.n}>
-                    {diamond(a.aim, 'cell-target')}
-                    {numbered && label(a.aim, a.n, 'cell-label--target')}
-                  </g>
-                ),
-            )}
+            {/* 1. Cases colorées (sous les obstacles). */}
+            {aims.map((a) => a.status === 'ok' && <g key={`aim-${a.n}`} data-aim={a.n}>{diamond(a.aim, 'cell-target')}</g>)}
             {placement.enemies.map((cell, i) => (
               <g key={`enemy-${cellKey(cell)}`} data-enemy={i + 1}>
                 {diamond(cell, offMapEnemies.has(i + 1) ? 'cell-enemy cell-enemy--no-aim' : 'cell-enemy')}
-                {numbered && label(cell, i + 1, '')}
               </g>
             ))}
             {placement.player && (
@@ -267,13 +292,12 @@ export const MapView = memo(function MapView({
                 <polygon points={innerDiamond(placement.player, 0.32)} className="cell-player-mark" />
               </g>
             )}
-            {/* Case à viser occupée (ou déviation nulle) : contour pointillé + petit numéro en haut. */}
+            {/* Case à viser occupée (ou déviation nulle) : contour pointillé. */}
             {aims.map(
               (a) =>
                 (a.status === 'occupied' || a.status === 'same') && (
                   <g key={`aim-ring-${a.n}`} data-aim-ring={a.n}>
                     {diamond(a.aim, 'cell-target-ring')}
-                    {label(a.aim, a.n, 'cell-label--ring', -0.62, 0.8)}
                   </g>
                 ),
             )}
@@ -284,8 +308,26 @@ export const MapView = memo(function MapView({
                 {diamond(pair.aim, 'cell-pair')}
               </g>
             )}
-            {/* Contour seul, au-dessus de tout : ne masque jamais une case occupée ni son numéro. */}
             {hover && !hoverIsObstacle && <g data-hover>{diamond(hover, 'cell-hover')}</g>}
+            {/* 2. Obstacles en relief : cachent ce qui est derrière eux. */}
+            <Blocks map={map} />
+            {/* 3. Numéros, toujours visibles (liseré pour rester lisibles sur un bloc). */}
+            {numbered && (
+              <g data-labels>
+                {aims.map((a) => a.status === 'ok' && <g key={a.n} data-aim-label={a.n}>{label(a.aim, a.n, 'cell-label--target')}</g>)}
+                {placement.enemies.map((cell, i) => (
+                  <g key={cellKey(cell)} data-enemy-label={i + 1}>
+                    {label(cell, i + 1, '')}
+                  </g>
+                ))}
+              </g>
+            )}
+            {aims.map(
+              (a) =>
+                (a.status === 'occupied' || a.status === 'same') && (
+                  <g key={`ring-label-${a.n}`}>{label(a.aim, a.n, 'cell-label--ring', -0.62, 0.8)}</g>
+                ),
+            )}
           </g>
         </svg>
       )}

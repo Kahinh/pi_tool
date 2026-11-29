@@ -15,6 +15,10 @@ Trace des frictions rencontrées pendant le développement. **Une erreur vue deu
 
 ## Notes
 
+### 2026-11-29 — `correction-humaine` — Case marquée derrière le rocher dessinée par-dessus
+Les cases colorées étaient dessinées après tout le sol, obstacles compris : une case juste derrière un bloc passait devant lui. Vu par l'utilisateur, pas par les contrôles (qui ne regardaient que le DOM et une vue où aucune case n'était derrière un bloc).
+**Garde-fou :** ordre de dessin en trois couches dans MapView (sol → cases colorées → obstacles → numéros) ; parcours navigateur « behind » (ennemis juste derrière le bloc central, `elementsFromPoint` doit trouver le dessus du bloc avant la case).
+
 ### 2026-11-29 — `outil-trompeur` — Suppression de branches distantes ignorée
 `git push origin --delete <branche>` répond « Everything up-to-date » sans rien supprimer depuis le conteneur cloud.
 **Garde-fou :** vérifier avec `git ls-remote --heads origin` ; supprimer depuis GitHub.

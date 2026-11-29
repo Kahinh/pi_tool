@@ -274,6 +274,8 @@ input {
 
 .mapview__svg {
   display: block;
+  /* Les gestionnaires sont sur .mapview (coordonnées) : pas de détection de clic sur ~300 formes. */
+  pointer-events: none;
 }
 
 .tile {
@@ -381,6 +383,11 @@ input {
   fill: var(--pt-number);
   font-weight: 700;
   pointer-events: none;
+  /* Liseré sombre : numéro lisible même sur un bloc ou une case voisine. */
+  paint-order: stroke;
+  stroke: var(--pt-enemy);
+  stroke-width: var(--pt-label-halo-w);
+  stroke-linejoin: round;
 }
 
 .cell-label--ring {
@@ -391,6 +398,7 @@ input {
 }
 
 .cell-label--target {
+  stroke: var(--pt-target);
   fill: var(--pt-number-on-target);
 }
 

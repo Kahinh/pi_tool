@@ -1,4 +1,5 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { memo } from '../lib/memo';
 import { Controls } from '../components/Controls';
 import { MapView } from '../components/MapView';
 import { Practice } from '../components/Practice';

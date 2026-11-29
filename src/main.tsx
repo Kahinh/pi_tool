@@ -1,5 +1,4 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { render } from 'preact';
 import { App } from './app/App';
 import { preloadWindowApi } from './lib/tauri/window';
 import './styles/tokens.css';
@@ -10,8 +9,4 @@ if (!root) throw new Error('#root introuvable');
 
 preloadWindowApi();
 
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+render(<App />, root);

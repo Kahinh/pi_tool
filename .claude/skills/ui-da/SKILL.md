@@ -19,6 +19,7 @@ Référence des valeurs : `src/styles/tokens.css`. Ce skill donne les règles d'
 - Obstacle : `--pt-obstacle` avec un dessus `--pt-obstacle-top` légèrement surélevé (effet 3D).
 - Survol : contour `--pt-hover` + léger voile, jamais une couleur pleine (ne pas masquer une case occupée).
 - **Joueur** bleu `--pt-player`, **ennemi** rouge `--pt-enemy` + numéro blanc, **case à viser** jaune `--pt-target` + numéro foncé `--pt-number-on-target`. Ces trois couleurs ne servent à rien d'autre.
+- **Ordre de dessin (profondeur)** : sol plat → cases colorées (cible, ennemis, joueur, survol) → obstacles en relief (ils cachent ce qui est derrière eux, comme en jeu) → numéros (liseré de la couleur de la case, toujours lisibles). Ne jamais dessiner une case colorée après les obstacles.
 - Numéros : gras, taille liée à la taille d'une case mais jamais sous 10 px ; toujours lisibles au zoom minimal.
 
 ## Règles

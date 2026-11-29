@@ -1,5 +1,6 @@
 // Barre de contrôles au-dessus de la carte : % de PV (slider + saisie), coups au CàC, Reset.
-import { memo, useState } from 'react';
+import { useState } from 'preact/hooks';
+import { memo } from '../lib/memo';
 import { parseHpPercent } from '../features/pi';
 
 interface Props {
@@ -35,7 +36,7 @@ export const Controls = memo(function Controls({ hp, onHp, deviation, melee, max
             inputMode="numeric"
             aria-label="Points de vie en % (saisie)"
             value={text ?? String(hp)}
-            onChange={(e) => {
+            onInput={(e) => {
               setText(e.currentTarget.value);
               const v = parseHpPercent(e.currentTarget.value);
               if (v !== null) onHp(v);

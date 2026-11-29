@@ -1,7 +1,7 @@
 // Mode Practice (#34) : une situation au hasard (moi en bleu, une cible en rouge, un % de PV),
 // je clique la case où lancer le sort. Juste → case verte, situation suivante ; faux → mon clic
 // cerclé d'orange et la bonne case en jaune un instant, puis situation suivante.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { sameCell, type Cell } from '../features/grid';
 import type { ArenaMap } from '../features/map';
 import type { Aim, PiRules } from '../features/pi';
@@ -101,21 +101,22 @@ export function Practice({ map, rules, active }: Props) {
   const [situation, setSituation] = useState<Situation | null>(() => next(0, null));
   const [feedback, setFeedback] = useState<{ cell: Cell; ok: boolean } | null>(null);
   // Début de la situation courante (ms) : écrit dans les effets, lu dans les gestionnaires.
-  const startedAt = useRef(0);
+  const startedAtRef = useRef(0);
   useEffect(() => {
-    startedAt.current = performance.now();
+    startedAtRef.current = performance.now();
   }, [situation]);
-  const streakRef = useRef(0);
-  useEffect(() => {
-    streakRef.current = stats.streak;
-  }, [stats.streak]);
+  // Dernières valeurs, lues par des gestionnaires stables (MapView mémoïsée ne se re-rend pas).
+  const latestRef = useRef({ situation, feedback, stats, best });
+  useLayoutEffect(() => {
+    latestRef.current = { situation, feedback, stats, best };
+  });
 
   // Après un retour : situation suivante.
   useEffect(() => {
     if (!feedback) return;
     const id = window.setTimeout(
       () => {
-        setSituation((s) => next(streakRef.current, s));
+        setSituation((s) => next(latestRef.current.stats.streak, s));
         setFeedback(null);
       },
       feedback.ok ? OK_DELAY_MS : WRONG_DELAY_MS,
@@ -123,23 +124,24 @@ export function Practice({ map, rules, active }: Props) {
     return () => window.clearTimeout(id);
   }, [feedback, next]);
 
-  const answer = (cell: Cell) => {
+  const answer = useCallback((cell: Cell) => {
+    const { situation, feedback, stats, best } = latestRef.current;
     if (!situation || feedback) return;
     const ok = sameCell(cell, situation.answer);
-    const updated = recordAnswer(stats, ok, performance.now() - startedAt.current);
+    const updated = recordAnswer(stats, ok, performance.now() - startedAtRef.current);
     setStats(updated);
     if (updated.bestStreak > best) {
       setBest(updated.bestStreak);
       writeBest(updated.bestStreak);
     }
     setFeedback({ cell: ok ? situation.answer : cell, ok });
-  };
+  }, []);
 
-  const restart = () => {
+  const restart = useCallback(() => {
     setStats(EMPTY_STATS);
     setFeedback(null);
     setSituation(next(0, null));
-  };
+  }, [next]);
 
   const placement = useMemo(
     () => ({ player: situation?.player ?? null, enemies: situation ? [situation.target] : [] }),
@@ -158,7 +160,7 @@ export function Practice({ map, rules, active }: Props) {
         <span className="practice-bar__hp" data-testid="practice-hp">
           {situation ? `${situation.hp} %` : '—'}
         </span>
-        <Chrono startedAt={startedAt} running={active && !feedback && !!situation} />
+        <Chrono startedAt={startedAtRef} running={active && !feedback && !!situation} />
         <span
           className="practice-bar__score"
           data-testid="practice-score"

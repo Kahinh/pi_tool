@@ -1,20 +1,10 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
 
 // Configuration adaptée à Tauri 2 : port fixe, pas d'écran d'erreur masquant les logs Rust.
 export default defineConfig({
-  plugins: [react()],
-  // Preact à la place de React (même API par preact/compat) : paquet ~10 fois plus léger.
-  resolve: {
-    alias: {
-      'react-dom/client': 'preact/compat/client',
-      'react-dom': 'preact/compat',
-      'react/jsx-runtime': 'preact/jsx-runtime',
-      'react/jsx-dev-runtime': 'preact/jsx-dev-runtime',
-      react: 'preact/compat',
-    },
-  },
+  // Preact natif : JSX compilé vers preact (jsxImportSource dans tsconfig.json), sans couche
+  // de compatibilité React.
   clearScreen: false,
   server: {
     port: 1420,
@@ -23,7 +13,9 @@ export default defineConfig({
   },
   envPrefix: ['VITE_', 'TAURI_ENV_'],
   build: {
-    target: 'chrome105',
+    // WebView2 est toujours à jour : sortie plus compacte, pas de polyfill de préchargement.
+    target: 'chrome120',
+    modulePreload: { polyfill: false },
     sourcemap: false,
   },
   test: {
