@@ -13,7 +13,9 @@ Procédure détaillée : [docs/RELEASING.md](../../../docs/RELEASING.md). Ce ski
 - Étapes : Node 22 + cache npm → Rust (même version que `src-tauri/rust-toolchain.toml` : les changer ensemble) + `rust-cache` → sur tag, `scripts/version.mjs --check` → `npm ci` → `npm run check` → `cargo fmt --check` → `cargo clippy --all-targets --locked -- -D warnings` → `cargo test --locked` → `npx tauri build --bundles nsis -- --locked`.
 - Artefact : `src-tauri/target/release/bundle/nsis/*.exe` (ex. `PiTool_0.1.0_x64-setup.exe`).
 - Tag `v*`, ou `workflow_dispatch` avec `release: true` sur `main` : Release GitHub `v<version de package.json>` publiée avec l'installateur (le tag est créé par l'action si besoin ; utile quand le conteneur cloud refuse les pushs de tags).
-- **Pas encore de mise à jour automatique** (issue #32, mise de côté) : pas de plugin updater, pas de `latest.json`, pas de secret de signature. Quand #32 reprend : reprendre le modèle de Map Traveller (clé dédiée, `TAURI_SIGNING_PRIVATE_KEY*` dans l'environnement de la seule étape de build signé, `make-latest-json.mjs`).
+- **Mise à jour automatique** (#32) : sur une Release seulement, l'étape « Build Tauri signé » reçoit `TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (secrets GitHub, jamais ailleurs) et `--config src-tauri/tauri.release.conf.json` (`createUpdaterArtifacts`, produit le `.sig`). Les autres builds (push, PR, Dependabot) n'ont aucun secret ni signature.
+- Avant publication : `node scripts/make-latest-json.mjs <dossier nsis> vX.Y.Z` écrit et contrôle `latest.json`. La Release publie `.exe` + `latest.json`. Après : `--verify-published vX.Y.Z` relit `releases/latest/download/latest.json` (ce que lisent les applications installées).
+- `plugins.updater.pubkey` (`tauri.conf.json`) ne change jamais ; jamais `allowDowngrades`.
 
 ## Versionnement
 

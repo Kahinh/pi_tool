@@ -36,3 +36,13 @@ Contrôles manuels sur l'application **installée** (Windows réel, Dofus ouvert
 - [ ] Double-clic sur l'icône de notification : la fenêtre reste affichée.
 - [ ] Ctrl+Alt+H pris par une autre application, lancer pi_tool : l'infobulle indique « raccourci indisponible ».
 - [ ] Masquer pendant une question Practice, attendre, réafficher : le chronomètre est cohérent.
+
+## Mise à jour automatique (#32)
+
+- [ ] Installer `v0.2.0` (première version avec updater) à la main par-dessus `v0.1.0` : réglages et position conservés.
+- [ ] Publier `v0.2.1` : au lancement, la `v0.2.0` affiche une barre de progression, s'installe et redémarre en `v0.2.1`, à la même place ; le menu dit « À jour (v0.2.1) » après « Rechercher une mise à jour ».
+- [ ] Hors ligne (Wi-Fi coupé) : démarrage normal, sans message ni attente ; « Rechercher une mise à jour » affiche « Recherche impossible ».
+- [ ] « Mise à jour automatique au lancement » décoché (mémorisé) : aucune recherche au lancement ; la recherche manuelle installe.
+- [ ] Réseau coupé pendant le téléchargement au lancement : l'entrée « Rechercher une mise à jour » et l'infobulle reviennent à la normale.
+- [ ] Une mise à jour trouvée au lancement s'installe sans confirmation : noter si cela gêne (pions déjà placés perdus).
+- [ ] Pendant l'installation, l'infobulle de l'icône indique « Mise à jour vers vX.Y.Z… ».

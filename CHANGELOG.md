@@ -14,3 +14,4 @@ Les numéros entre parenthèses renvoient aux issues du dépôt.
 - Coordonnées de la case survolée (#25), saisie directe des PV et déviation totale compacte (#27).
 - Mode Practice : situations jouables au hasard, chronomètre, score, série et record (#34).
 - Interface servie par Preact : page 10 fois plus légère.
+- Mise à jour automatique au lancement depuis les Releases GitHub (signée), désactivable ; « Rechercher une mise à jour » dans le menu de notification (#32).

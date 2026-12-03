@@ -1,13 +1,15 @@
 //! pi_tool — point d'entrée Tauri.
 //!
 //! Le Rust ne gère que la fenêtre (toujours au premier plan, position mémorisée), le raccourci
-//! global, la zone de notification et deux réglages (`settings.rs`). Toute la logique (grille,
+//! global, la zone de notification, la mise à jour automatique (`updater.rs`, seule sortie réseau)
+//! et trois réglages (`settings.rs`). Toute la logique (grille,
 //! placement, PI, entraînement) est en TypeScript pur (`src/features/`). Aucune interaction avec
 //! le jeu : le raccourci est observé, jamais envoyé.
 
 mod main_window;
 mod settings;
 mod tray;
+mod updater;
 
 use std::sync::Mutex;
 
@@ -59,6 +61,7 @@ pub fn run() {
                 })
                 .build(),
         )
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(|window, event| {
             // Fermer la fenêtre principale quitte l'application (pas de processus sans fenêtre).
             if let WindowEvent::CloseRequested { .. } = event {
@@ -85,9 +88,15 @@ pub fn run() {
             if let Err(e) = tray::init(handle, &current, shortcut_ok) {
                 eprintln!("{e}");
             }
+            let current_auto_update = current.auto_update;
             app.manage(settings::State(Mutex::new(current)));
             // Fenêtre créée invisible (tauri.conf.json) : affichée une fois position et focus réglés.
             main_window::show(handle);
+            // Recherche de mise à jour au lancement, en tâche de fond (jamais en développement :
+            // `npm run tauri dev` n'a pas d'installateur à remplacer).
+            if current_auto_update && !cfg!(debug_assertions) {
+                updater::spawn(handle, false);
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![main_window::hide_main])

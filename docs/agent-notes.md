@@ -30,3 +30,7 @@ Les cases colorées étaient dessinées après tout le sol, obstacles compris : 
 ### 2026-11-29 — `outil-trompeur` — Push d'un tag refusé dans le conteneur cloud
 `git push origin python-archive` : « remote end hung up » à chaque essai, alors que les pushs de branche passent. L'archive Python est donc référencée par le commit `1fb09ab` (sur `main`), pas par un tag.
 **Garde-fou :** publication par `workflow_dispatch` (`release: true`) qui crée le tag côté GitHub (docs/RELEASING.md).
+
+### 2026-12-03 — `environnement` — `npm` refusé par PowerShell sous Windows
+`npm install` : « l'exécution de scripts est désactivée sur ce système » (stratégie d'exécution par défaut, `npm.ps1` bloqué). Sous PowerShell 5.1, `npm.ps1` peut aussi avaler le `--` de `npm run x -- args`.
+**Garde-fou :** donner à l'utilisateur Windows `npm.cmd …`, ou `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` une fois.

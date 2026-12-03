@@ -6,9 +6,9 @@ Référence : les **invariants** ci-dessous, puis les skills (`.claude/skills/`)
 
 ## Roadmap (issues GitHub)
 
-- **V0** #29 : socle Tauri (#30), harness Claude (#31), CI Windows + `.exe` (#32 ; la mise à jour automatique est mise de côté pour l'instant).
+- **V0** #29 : socle Tauri (#30), harness Claude (#31), CI Windows + `.exe` et mise à jour automatique (#32).
 - **V1-lite** #23 : fenêtre épinglée + raccourci (#24), carte iso + survol (#25), zoom molette (#33), placement clic gauche / droit + Reset (#26), slider PV → déviation (#27), cases à viser numérotées (#28).
-- Mode Practice (#34). Plus tard : mise à jour automatique (#32).
+- Mode Practice (#34).
 
 ## Commandes
 
@@ -37,12 +37,12 @@ src/components/        # React : rendu et interactions uniquement (TitleBar + on
 src/app/               # App : état et composition
 src/lib/tauri/         # pont système (fenêtre) avec repli navigateur ; env.ts (IS_TAURI)
 src/styles/            # tokens.css (seule source des couleurs), app.css
-src-tauri/src/         # Rust : lib.rs (plugins, raccourci global, cycle de vie), main_window.rs (afficher / masquer, WebView au repos une fois masquée, focus, commande hide_main), tray.rs (zone de notification), settings.rs (raccourci + focus mémorisés)
+src-tauri/src/         # Rust : lib.rs (plugins, raccourci global, cycle de vie), main_window.rs (afficher / masquer, WebView au repos une fois masquée, focus, commande hide_main), tray.rs (zone de notification), settings.rs (raccourci, focus, mise à jour auto mémorisés), updater.rs (mise à jour depuis les Releases)
 src-tauri/capabilities/default.json  # permissions de la fenêtre, liste explicite
 resources/maps/harebourg.json  # carte du Comte (source Pifus citée, validated)
 resources/pi_rules.json        # règle PI (source Pifus citée, validated)
 docs/research/         # sources et observations (règle PI)
-scripts/               # help, context, version, ci-watch, dev-stop, make-icon
+scripts/               # help, context, version, make-latest-json, ci-watch, dev-stop, make-icon
 tests/                 # Vitest (logique pure)
 ```
 
@@ -62,7 +62,7 @@ tests/                 # Vitest (logique pure)
 
 - `identifier` dans `tauri.conf.json` (les installations et la position mémorisée en dépendent).
 - Les données livrées `resources/` : seulement d'après une source citée ou une observation en jeu.
-- Les secrets GitHub, tout ce qui touche à une future clé de signature.
+- Les secrets GitHub, la clé de signature de mise à jour (`plugins.updater.pubkey` ne change jamais : sinon les versions installées ne se mettent plus à jour).
 - Un tag déjà publié, une Release publiée ; l'historique Git (réécriture, force-push).
 - Dans le doute sur la portée d'un changement : s'arrêter et demander.
 
@@ -85,7 +85,7 @@ Les tests ne voient ni un chevauchement, ni un texte illisible. Tout changement 
 5. Placement : clic gauche = joueur (un seul), clic droit = ennemi ; recliquer retire ; un clic croisé (droit sur le joueur, gauche sur un ennemi) ne fait rien ; numéro d'ennemi = position dans la liste (retirer le 3 fait du 4 le 3, le suivant ajouté prend le dernier numéro + 1). Reset vide les cases sans toucher au slider ni au zoom.
 6. Couleurs et tailles via `tokens.css` uniquement ; bleu joueur, rouge ennemi, jaune cible réservés à cet usage.
 7. Fenêtre : toujours au premier plan, masquée jamais détruite (l'état reste en mémoire), fermer = quitter. Permissions Tauri minimales (`capabilities/default.json`), pas de plugin shell, http, opener.
-8. **Réseau : aucun** pour l'instant (pas de télémétrie, pas de compte). Plus tard seulement : mise à jour depuis les Releases GitHub du dépôt (#32).
+8. **Réseau : seulement la mise à jour** (#32), côté Rust (`updater.rs`), depuis les Releases GitHub du dépôt (`latest.json` signé, clé publique dans `tauri.conf.json`). Pas de télémétrie, pas de compte, aucune requête depuis la page (CSP `connect-src` inchangée). Ne jamais activer `allowDowngrades`.
 9. Dépôt public : aucun secret, aucun `.env`, aucune ressource du jeu (sprites, images) redistribuée.
 
 ## Workflow Claude

@@ -1,4 +1,4 @@
-//! Réglages de l'application (raccourci, focus), dans `settings.json` du dossier de
+//! Réglages de l'application (raccourci, focus, mise à jour automatique), dans `settings.json` du dossier de
 //! configuration (`%APPDATA%\app.pitool.harebourg\`). Lecture tolérante : une valeur absente ou
 //! invalide prend sa valeur par défaut ; une écriture ratée est journalisée, jamais bloquante.
 
@@ -17,6 +17,9 @@ pub struct Settings {
     pub shortcut: String,
     /// Vrai : la fenêtre ne prend pas le focus du jeu (Windows : `WS_EX_NOACTIVATE`).
     pub no_focus: bool,
+    /// Vrai (défaut) : recherche et installe une mise à jour au lancement (#32). Faux : seulement
+    /// depuis le menu de notification (« Rechercher une mise à jour »).
+    pub auto_update: bool,
 }
 
 impl Default for Settings {
@@ -24,6 +27,7 @@ impl Default for Settings {
         Self {
             shortcut: SHORTCUTS[0].to_string(),
             no_focus: false,
+            auto_update: true,
         }
     }
 }
@@ -40,11 +44,14 @@ impl Settings {
         if let Some(b) = value.get("noFocus").and_then(Value::as_bool) {
             s.no_focus = b;
         }
+        if let Some(b) = value.get("autoUpdate").and_then(Value::as_bool) {
+            s.auto_update = b;
+        }
         s
     }
 
     pub fn to_json(&self) -> Value {
-        json!({ "shortcut": self.shortcut, "noFocus": self.no_focus })
+        json!({ "shortcut": self.shortcut, "noFocus": self.no_focus, "autoUpdate": self.auto_update })
     }
 }
 
@@ -87,7 +94,7 @@ mod tests {
     fn defaults_when_missing_or_invalid() {
         assert_eq!(Settings::from_json(&json!({})), Settings::default());
         assert_eq!(Settings::from_json(&json!(null)), Settings::default());
-        let bad = Settings::from_json(&json!({ "shortcut": "Ctrl+Q", "noFocus": "oui" }));
+        let bad = Settings::from_json(&json!({ "shortcut": "Ctrl+Q", "noFocus": "oui", "autoUpdate": 0 }));
         assert_eq!(bad, Settings::default());
     }
 
@@ -96,8 +103,16 @@ mod tests {
         let s = Settings {
             shortcut: "F9".into(),
             no_focus: true,
+            auto_update: false,
         };
         assert_eq!(Settings::from_json(&s.to_json()), s);
+    }
+
+    #[test]
+    fn auto_update_is_on_by_default() {
+        assert!(Settings::default().auto_update);
+        // Réglages écrits par une version sans mise à jour automatique : elle s'active.
+        assert!(Settings::from_json(&json!({ "shortcut": "F9", "noFocus": true })).auto_update);
     }
 
     #[test]

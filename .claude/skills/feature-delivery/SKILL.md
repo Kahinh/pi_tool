@@ -25,4 +25,4 @@ description: Livrer une issue de pi_tool (V0.x, H1–H6, plus tard Practice) de 
 
 ## Hors périmètre (refuser ou demander)
 
-Lecture d'écran, OCR, détection, overlay sur le jeu, lecture mémoire, sniffing, envoi de clics ou de touches au jeu, télémétrie, compte, backend. Mise à jour automatique et mode Practice : issues à part (#32, #34), seulement quand l'utilisateur les relance.
+Lecture d'écran, OCR, détection, overlay sur le jeu, lecture mémoire, sniffing, envoi de clics ou de touches au jeu, télémétrie, compte, backend.
