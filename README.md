@@ -6,7 +6,7 @@ Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte H
 
 ## Utilisation
 
-- **Clic gauche** sur une case : ma position (bleu). Recliquer l'enlève ; cliquer ailleurs la déplace.
+- **Clic gauche** sur une case : ma position (bleu), posée au relâchement du bouton. Recliquer l'enlève ; cliquer ailleurs la déplace.
 - **Clic droit** : un ennemi (rouge, numéroté 1, 2, 3…). Recliquer l'enlève ; les numéros suivants descendent d'un cran. Un clic droit sur moi ou un clic gauche sur un ennemi ne font rien (pas d'effacement par erreur).
 - Survoler un ennemi ou sa case jaune entoure la paire. Un ennemi dont la case à viser n'existe pas est atténué, en pointillé.
 - **% de PV** : slider ou saisie directe du nombre (molette : ±1). La déviation totale s'affiche à côté : « 90° ↻ » (horaire), « 90° ↺ » (contre-horaire), « 180° ».
@@ -14,6 +14,7 @@ Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte H
 - Pour chaque ennemi n, la case **jaune n** est celle où lancer le sort. « Hors carte : n » en bas si elle n'existe pas (bord, trou, obstacle) ; contour jaune pointillé si elle est occupée.
 - Survol : la case survolée s’éclaire et ses coordonnées s’affichent en bas à droite (pour comparer avec Pifus).
 - **Molette** sur la carte : zoom avant / arrière centré sur le curseur ; dézoomer à fond revient à la carte entière.
+- **Clic gauche maintenu + glisser** : déplace la carte une fois zoomé (un clic simple place toujours ma position, au relâchement).
 - **Reset** : vide la carte (garde les PV et le zoom).
 - **Mémo** (barre de titre, onglet Combat) : rappel de la mécanique des PI d'après le schéma de Kagu — taper à gauche, à droite ou derrière soi selon ses PV, la direction du moment en jaune (PV + CàC), et le délock du boss (T2, T4…). Fermer : ×, Échap ou « Mémo ».
 - **Ctrl+Alt+H** (modifiable) : afficher / masquer la fenêtre ; elle garde sa position, sa taille et son contenu. Icône de la zone de notification : clic = afficher / masquer ; menu Afficher, Raccourci (Ctrl+Alt+H, Ctrl+Shift+H, Alt+H, F8, F9, F10), « Ne pas prendre le focus du jeu », « Mise à jour automatique au lancement », « Rechercher une mise à jour », Quitter. Ces choix sont mémorisés.

@@ -16,3 +16,4 @@ Les numéros entre parenthèses renvoient aux issues du dépôt.
 - Interface servie par Preact : page 10 fois plus légère.
 - Mise à jour automatique au lancement depuis les Releases GitHub (signée), désactivable ; « Rechercher une mise à jour » dans le menu de notification (#32).
 - Bouton « Mémo » : rappel de la mécanique des PI (gauche / droite / derrière selon les PV), direction du moment surlignée (#38).
+- Clic gauche maintenu : déplacer la carte une fois zoomé (#40). Couches de la carte mémoïsées : le survol et le déplacement ne redessinent plus les cases placées ni les numéros.

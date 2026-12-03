@@ -308,6 +308,10 @@ input {
   cursor: not-allowed;
 }
 
+.mapview--dragging {
+  cursor: grabbing;
+}
+
 .cell-player,
 .cell-enemy {
   stroke: var(--pt-number);

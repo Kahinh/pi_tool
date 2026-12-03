@@ -1,5 +1,5 @@
 // Vue de la carte : passage monde (pixels iso de `cellCenter`) ↔ écran (pixels du composant),
-// zoom à la molette centré sur le curseur (issue H6 #33). Pure et testée.
+// zoom à la molette centré sur le curseur (issue H6 #33), déplacement au clic gauche maintenu. Pure et testée.
 //   écran = monde · scale + (offsetX, offsetY)
 import { pointToCell, type Box, type Point, type Tile } from './iso';
 import type { Cell } from './cell';
@@ -78,6 +78,21 @@ function keepCenterOverBox(view: View, box: Box, viewport: Viewport): View {
   const cy = Math.min(Math.max(center.y, box.minY), box.maxY);
   if (cx === center.x && cy === center.y) return view;
   return { ...view, offsetX: view.offsetX - (cx - center.x) * view.scale, offsetY: view.offsetY - (cy - center.y) * view.scale };
+}
+
+/** Distance (px écran) au-delà de laquelle un clic gauche maintenu devient un déplacement de la carte. */
+export const DRAG_THRESHOLD_PX = 4;
+
+/** Vrai si le pointeur s'est assez éloigné de son point d'appui pour être un glisser (pas un clic). */
+export const isDrag = (dx: number, dy: number): boolean => dx * dx + dy * dy > DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX;
+
+/**
+ * Déplace la vue de (dx, dy) pixels écran (la carte suit le pointeur). Au zoom minimal la carte
+ * entière est déjà visible : rien ne bouge. Sinon le centre de la vue reste au-dessus de la carte.
+ */
+export function panBy(view: View, dx: number, dy: number, box: Box, viewport: Viewport, limits: ViewLimits): View {
+  if (view.scale <= limits.minScale * (1 + 1e-9)) return view;
+  return keepCenterOverBox({ ...view, offsetX: view.offsetX + dx, offsetY: view.offsetY + dy }, box, viewport);
 }
 
 /** Facteur de zoom pour un événement molette : vers l'avant (deltaY < 0) = zoom avant. */
