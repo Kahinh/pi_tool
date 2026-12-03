@@ -15,6 +15,7 @@ Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte H
 - Survol : la case survolée s’éclaire et ses coordonnées s’affichent en bas à droite (pour comparer avec Pifus).
 - **Molette** sur la carte : zoom avant / arrière centré sur le curseur ; dézoomer à fond revient à la carte entière.
 - **Reset** : vide la carte (garde les PV et le zoom).
+- **Mémo** (barre de titre, onglet Combat) : rappel de la mécanique des PI d'après le schéma de Kagu — taper à gauche, à droite ou derrière soi selon ses PV, la direction du moment en jaune (PV + CàC), et le délock du boss (T2, T4…). Fermer : ×, Échap ou « Mémo ».
 - **Ctrl+Alt+H** (modifiable) : afficher / masquer la fenêtre ; elle garde sa position, sa taille et son contenu. Icône de la zone de notification : clic = afficher / masquer ; menu Afficher, Raccourci (Ctrl+Alt+H, Ctrl+Shift+H, Alt+H, F8, F9, F10), « Ne pas prendre le focus du jeu », « Mise à jour automatique au lancement », « Rechercher une mise à jour », Quitter. Ces choix sont mémorisés.
 - Glisser la barre de titre pour la poser dans un coin, à côté du combat.
 - **Mise à jour** : au lancement, l'outil cherche une nouvelle version sur les Releases GitHub du dépôt ; s'il en trouve une, une petite barre de progression s'affiche, puis il redémarre à jour. Sans réseau, il démarre normalement. Décocher « Mise à jour automatique au lancement » pour ne chercher qu'à la demande (menu « Rechercher une mise à jour »). C'est la seule connexion de l'outil : ni télémétrie, ni compte.

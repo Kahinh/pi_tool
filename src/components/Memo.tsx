@@ -1,0 +1,110 @@
+// Mémo de la mécanique des PI (#38), au format du schéma de Kagu : où taper selon ses PV.
+// Tranches lues dans la règle (memoBranches) ; la branche de la déviation courante est surlignée.
+import { useEffect } from 'preact/hooks';
+import { memo } from '../lib/memo';
+import { memoBranches, memoDirection, type MemoDirection, type PiRules } from '../features/pi';
+
+interface Props {
+  /** Règle validée, sinon null : message, aucune branche. */
+  rules: PiRules | null;
+  hp: number;
+  melee: number;
+  /** Déviation totale (PV + CàC) en quarts de tour, null si inutilisable. */
+  quarterTurns: number | null;
+  onClose: () => void;
+}
+
+/** Géométrie du schéma (viewBox 300 × 175) : joueur au centre, boss au-dessus. */
+const P = { x: 150, y: 90 };
+const ARMS: Record<MemoDirection, { x1: number; y1: number; x2: number; y2: number; cross: { x: number; y: number }; caption: string }> = {
+  left: { x1: P.x - 12, y1: P.y, x2: 40, y2: P.y, cross: { x: 34, y: P.y }, caption: 'à gauche' },
+  right: { x1: P.x + 12, y1: P.y, x2: 260, y2: P.y, cross: { x: 266, y: P.y }, caption: 'à droite' },
+  behind: { x1: P.x, y1: P.y + 12, x2: P.x, y2: 140, cross: { x: P.x, y: 148 }, caption: 'derrière toi' },
+};
+const LINE = 14;
+
+const Cross = ({ x, y, on }: { x: number; y: number; on: boolean }) => (
+  <g className={on ? 'memo__x memo__x--on' : 'memo__x'}>
+    <line x1={x - 6} y1={y - 6} x2={x + 6} y2={y + 6} />
+    <line x1={x + 6} y1={y - 6} x2={x - 6} y2={y + 6} />
+  </g>
+);
+
+export const Memo = memo(function Memo({ rules, hp, melee, quarterTurns, onClose }: Props) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const active = rules ? memoDirection(quarterTurns) : null;
+  const state = `${hp} % PV${melee ? ` + ${melee} CàC` : ''}`;
+
+  return (
+    <section className="memo" data-testid="memo" aria-label="Mémo de la mécanique des PI">
+      <div className="memo__head">
+        <span className="memo__title">
+          Où taper selon ses PV <small data-testid="memo-state">· {state}</small>
+        </span>
+        <button type="button" className="memo__close" title="Fermer le mémo (Échap)" onClick={onClose}>
+          ×
+        </button>
+      </div>
+      {rules ? (
+        <svg className="memo__svg" viewBox="0 0 300 175" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Schéma : où taper selon ses PV">
+          <circle cx={P.x} cy={18} r={9} className="memo__boss" />
+          <text x={P.x + 14} y={22} className="memo__cap">
+            Boss / mob
+          </text>
+          <line x1={P.x} y1={28} x2={P.x} y2={P.y - 12} className="memo__link" />
+          {memoBranches(rules).map(({ direction, ranges }) => {
+            const a = ARMS[direction];
+            const on = direction === active;
+            const side = direction !== 'behind';
+            // Gauche / droite : tranches au-dessus de la branche, légende dessous ; derrière : à droite du trait.
+            const tx = side ? (a.x1 + a.x2) / 2 : P.x + 16;
+            const ty = side ? P.y - 12 - (ranges.length - 1) * LINE : 128;
+            return (
+              <g key={direction} data-memo-branch={direction} data-active={on || undefined}>
+                <line x1={a.x1} y1={a.y1} x2={a.x2} y2={a.y2} className={on ? 'memo__arm memo__arm--on' : 'memo__arm'} />
+                <Cross x={a.cross.x} y={a.cross.y} on={on} />
+                {ranges.map((r, i) => (
+                  <text
+                    key={r.min}
+                    x={tx}
+                    y={ty + i * LINE}
+                    text-anchor={side ? 'middle' : 'start'}
+                    className={on && hp >= r.min && hp <= r.max ? 'memo__range memo__range--on' : 'memo__range'}
+                  >
+                    {r.max} – {r.min} %
+                  </text>
+                ))}
+                <text
+                  x={tx}
+                  y={side ? P.y + 18 : ty + ranges.length * LINE}
+                  text-anchor={side ? 'middle' : 'start'}
+                  className={on ? 'memo__cap memo__cap--on' : 'memo__cap'}
+                >
+                  {a.caption}
+                </text>
+              </g>
+            );
+          })}
+          <circle cx={P.x} cy={P.y} r={10} className="memo__player" />
+          <text x={P.x - 12} y={P.y + 32} text-anchor="end" className="memo__cap">
+            Toi
+          </text>
+        </svg>
+      ) : (
+        <p className="memo__error">Règle PI indisponible ou non validée : mémo désactivé.</p>
+      )}
+      {rules && !active && <p className="memo__note">Déviation nulle : viser l’ennemi.</p>}
+      <div className="memo__foot" title="D'après le schéma « Mécanique des PI » de Kagu">
+        <span>
+          <b>Délock du boss</b> : T2, T4, T6…
+        </span>
+        <span className="memo__tip">Barre de vie en % conseillée</span>
+      </div>
+    </section>
+  );
+});

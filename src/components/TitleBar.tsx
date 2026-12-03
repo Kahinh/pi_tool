@@ -8,6 +8,9 @@ interface Props {
   onMode: (mode: Mode) => void;
   /** Faux si la carte ou la règle ne sont pas utilisables : l'onglet Practice est grisé. */
   practiceAvailable: boolean;
+  /** Mémo des PI ouvert (#38). */
+  memoOpen: boolean;
+  onMemo: () => void;
 }
 
 const TABS: { mode: Mode; label: string }[] = [
@@ -16,12 +19,22 @@ const TABS: { mode: Mode; label: string }[] = [
 ];
 
 /** Barre de titre maison (fenêtre sans décorations) : glisser pour déplacer, onglets, masquer, quitter. */
-export const TitleBar = memo(function TitleBar({ mode, onMode, practiceAvailable }: Props) {
+export const TitleBar = memo(function TitleBar({ mode, onMode, practiceAvailable, memoOpen, onMemo }: Props) {
   return (
     <header className="titlebar" data-tauri-drag-region>
       <span className="titlebar__name" data-tauri-drag-region>
         pi_tool
       </span>
+      <button
+        type="button"
+        className="titlebar__memo"
+        aria-pressed={memoOpen}
+        disabled={mode !== 'helper'}
+        title={mode === 'helper' ? 'Mémo : où taper selon ses PV' : 'Mémo indisponible en Practice'}
+        onClick={onMemo}
+      >
+        Mémo
+      </button>
       <nav className="tabs" data-tauri-drag-region>
         {TABS.map((t) => (
           <button
