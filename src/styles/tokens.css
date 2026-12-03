@@ -25,6 +25,7 @@
 
   --pt-hover-wash: rgba(255, 255, 255, 0.14);
   --pt-target-ring-dash: 6 4;
+  --pt-memo-link-dash: 3 3;
   --pt-tile-stroke-w: 1;
   --pt-mark-stroke-w: 2;
   --pt-hover-stroke-w: 1.5;
@@ -40,6 +41,7 @@
   --pt-font-size-sm: 11px;
   --pt-font-size: 13px;
   --pt-font-size-lg: 16px;
+  --pt-font-size-memo-range: 12px;
   --pt-font-size-icon: 15px;
   --pt-titlebar-btn-w: 32px;
   --pt-tab-h: 20px;

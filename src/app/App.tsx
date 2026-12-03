@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { memo } from '../lib/memo';
 import { Controls } from '../components/Controls';
 import { MapView } from '../components/MapView';
+import { Memo } from '../components/Memo';
 import { Practice } from '../components/Practice';
 import { TitleBar, type Mode } from '../components/TitleBar';
 import type { Cell } from '../features/grid';
@@ -47,6 +48,7 @@ export function App() {
   const [hp, setHp] = useState(100);
   const [melee, setMelee] = useState(0);
   const [mode, setMode] = useState<Mode>('helper');
+  const [memoOpen, setMemoOpen] = useState(false);
   // Practice n'est monté qu'à sa première ouverture, puis reste monté (il garde son état).
   const [practiceMounted, setPracticeMounted] = useState(false);
 
@@ -58,9 +60,14 @@ export function App() {
   const deviation = useMemo(() => (quarterTurns === null ? null : deviationLabel(quarterTurns)), [quarterTurns]);
 
   const onMode = useCallback((m: Mode) => {
-    if (m === 'practice') setPracticeMounted(true);
+    if (m === 'practice') {
+      setPracticeMounted(true);
+      setMemoOpen(false);
+    }
     setMode(m);
   }, []);
+  const onMemo = useCallback(() => setMemoOpen((o) => !o), []);
+  const closeMemo = useCallback(() => setMemoOpen(false), []);
   const onReset = useCallback(() => {
     setPlacement(EMPTY_PLACEMENT);
     setMelee(0);
@@ -81,13 +88,14 @@ export function App() {
 
   return (
     <div className="app">
-      <TitleBar mode={mode} onMode={onMode} practiceAvailable={practiceAvailable} />
+      <TitleBar mode={mode} onMode={onMode} practiceAvailable={practiceAvailable} memoOpen={memoOpen} onMemo={onMemo} />
       {practiceMounted && map && rules && (
         <div className="mode" hidden={mode !== 'practice'}>
           <Practice map={map} rules={rules} active={mode === 'practice'} />
         </div>
       )}
-      <div className="mode" hidden={mode !== 'helper'}>
+      <div className="mode mode--helper" hidden={mode !== 'helper'}>
+        {memoOpen && <Memo rules={rules} hp={hp} melee={melee} quarterTurns={quarterTurns} onClose={closeMemo} />}
         <Controls
           hp={hp}
           onHp={setHp}

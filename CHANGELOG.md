@@ -15,3 +15,4 @@ Les numéros entre parenthèses renvoient aux issues du dépôt.
 - Mode Practice : situations jouables au hasard, chronomètre, score, série et record (#34).
 - Interface servie par Preact : page 10 fois plus légère.
 - Mise à jour automatique au lancement depuis les Releases GitHub (signée), désactivable ; « Rechercher une mise à jour » dans le menu de notification (#32).
+- Bouton « Mémo » : rappel de la mécanique des PI (gauche / droite / derrière selon les PV), direction du moment surlignée (#38).
