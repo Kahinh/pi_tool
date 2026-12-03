@@ -10,6 +10,8 @@ import {
   viewLimits,
   wheelFactor,
   zoomAt,
+  isDrag,
+  panBy,
   type Box,
   type Tile,
 } from '../src/features/grid';
@@ -93,5 +95,32 @@ describe('vue de la carte', () => {
     const c1 = toWorld(after, { x: 300, y: 250 });
     close(c1.x, c0.x);
     close(c1.y, c0.y);
+  });
+
+  it('glisser : la carte suit le pointeur quand on a zoomé', () => {
+    const zoomed = zoomAt(fitView(BOX, VP), 3, { x: 200, y: 150 }, BOX, VP, LIMITS);
+    const moved = panBy(zoomed, 30, -20, BOX, VP, LIMITS);
+    close(moved.offsetX, zoomed.offsetX + 30);
+    close(moved.offsetY, zoomed.offsetY - 20);
+    expect(moved.scale).toBe(zoomed.scale);
+  });
+
+  it('glisser au zoom minimal : rien ne bouge', () => {
+    const fit = fitView(BOX, VP);
+    expect(panBy(fit, 50, 50, BOX, VP, LIMITS)).toBe(fit);
+  });
+
+  it('glisser très loin : le centre de la vue reste au-dessus de la carte', () => {
+    const zoomed = zoomAt(fitView(BOX, VP), 3, { x: 200, y: 150 }, BOX, VP, LIMITS);
+    const far = panBy(zoomed, 1e5, -1e5, BOX, VP, LIMITS);
+    const c = toWorld(far, { x: 200, y: 150 });
+    close(c.x, BOX.minX);
+    close(c.y, BOX.maxY);
+  });
+
+  it('clic ou glisser : seuil de quelques pixels', () => {
+    expect(isDrag(0, 0)).toBe(false);
+    expect(isDrag(3, 2)).toBe(false);
+    expect(isDrag(4, 4)).toBe(true);
   });
 });

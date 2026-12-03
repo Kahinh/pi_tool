@@ -46,3 +46,9 @@ Contrôles manuels sur l'application **installée** (Windows réel, Dofus ouvert
 - [ ] Réseau coupé pendant le téléchargement au lancement : l'entrée « Rechercher une mise à jour » et l'infobulle reviennent à la normale.
 - [ ] Une mise à jour trouvée au lancement s'installe sans confirmation : noter si cela gêne (pions déjà placés perdus).
 - [ ] Pendant l'installation, l'infobulle de l'icône indique « Mise à jour vers vX.Y.Z… ».
+
+## Mémo (#38) et déplacement de la carte (#40)
+
+- [ ] Fenêtre devant Dofus, « Ne pas prendre le focus » coché : « Mémo » s'ouvre au clic, × le ferme (Échap n'agit que si la fenêtre a le clavier).
+- [ ] Zoomé, clic gauche maintenu + glisser : la carte suit la souris sans saccade ; relâcher hors de la fenêtre ne place rien et ne bloque pas le glisser suivant.
+- [ ] Clic gauche simple (souris réelle, petit tremblement) : la position est bien posée.
