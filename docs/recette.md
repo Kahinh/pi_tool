@@ -52,3 +52,9 @@ Contrôles manuels sur l'application **installée** (Windows réel, Dofus ouvert
 - [ ] Fenêtre devant Dofus, « Ne pas prendre le focus » coché : « Mémo » s'ouvre au clic, × le ferme (Échap n'agit que si la fenêtre a le clavier).
 - [ ] Zoomé, clic gauche maintenu + glisser : la carte suit la souris sans saccade ; relâcher hors de la fenêtre ne place rien et ne bloque pas le glisser suivant.
 - [ ] Clic gauche simple (souris réelle, petit tremblement) : la position est bien posée.
+
+## Habillage façon menus Dofus
+
+- [ ] Application installée, hors ligne : la police Nunito s'affiche (titre « pi_tool » arrondi et cerné, boutons en majuscules), pas de repli sur Segoe UI.
+- [ ] Fenêtre devant Dofus, à 100 % et 150 % de mise à l'échelle Windows : texte du bouton doré « Reset » lisible ; repères des tranches alignés sur le curseur du slider de PV.
+- [ ] Mémo ouvert à la taille minimale (280 × 220) : le menu défile à la molette jusqu'au pied (« Délock du boss »).

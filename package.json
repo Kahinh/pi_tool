@@ -23,6 +23,7 @@
     "version:set": "node scripts/version.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/nunito": "5.3.0",
     "@tauri-apps/api": "^2.13.0",
     "preact": "^11.2.0"
   },
