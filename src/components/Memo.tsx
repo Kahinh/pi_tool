@@ -16,10 +16,13 @@ interface Props {
 
 /** Géométrie du schéma (viewBox 300 × 175) : joueur au centre, boss au-dessus. */
 const P = { x: 150, y: 90 };
-const ARMS: Record<MemoDirection, { x1: number; y1: number; x2: number; y2: number; cross: { x: number; y: number }; caption: string }> = {
-  left: { x1: P.x - 12, y1: P.y, x2: 40, y2: P.y, cross: { x: 34, y: P.y }, caption: 'à gauche' },
-  right: { x1: P.x + 12, y1: P.y, x2: 260, y2: P.y, cross: { x: 266, y: P.y }, caption: 'à droite' },
-  behind: { x1: P.x, y1: P.y + 12, x2: P.x, y2: 140, cross: { x: P.x, y: 148 }, caption: 'derrière toi' },
+const ARMS: Record<
+  MemoDirection,
+  { x1: number; y1: number; x2: number; y2: number; cross: { x: number; y: number }; caption: string; label: string }
+> = {
+  left: { x1: P.x - 12, y1: P.y, x2: 40, y2: P.y, cross: { x: 34, y: P.y }, caption: 'à gauche', label: 'À gauche' },
+  right: { x1: P.x + 12, y1: P.y, x2: 260, y2: P.y, cross: { x: 266, y: P.y }, caption: 'à droite', label: 'À droite' },
+  behind: { x1: P.x, y1: P.y + 12, x2: P.x, y2: 140, cross: { x: P.x, y: 148 }, caption: 'derrière toi', label: 'Derrière toi' },
 };
 const LINE = 14;
 
@@ -38,18 +41,29 @@ export const Memo = memo(function Memo({ rules, hp, melee, quarterTurns, onClose
   }, [onClose]);
 
   const active = rules ? memoDirection(quarterTurns) : null;
+  const branches = rules ? memoBranches(rules) : [];
   const state = `${hp} % PV${melee ? ` + ${melee} CàC` : ''}`;
 
   return (
     <section className="memo" data-testid="memo" aria-label="Mémo de la mécanique des PI">
       <div className="memo__head">
         <span className="memo__title">
-          Où taper selon ses PV <small data-testid="memo-state">· {state}</small>
+          Où taper <small data-testid="memo-state">· {state}</small>
         </span>
         <button type="button" className="memo__close" title="Fermer le mémo (Échap)" onClick={onClose}>
           ×
         </button>
       </div>
+      {rules && (
+        <ul className="memo__list">
+          {branches.map(({ direction, ranges }) => (
+            <li key={direction} className={direction === active ? 'memo__row memo__row--on' : 'memo__row'} data-memo-row={direction}>
+              <span className="memo__row-label">{ARMS[direction].label}</span>
+              <span className="memo__row-ranges">{ranges.map((r) => `${r.min}–${r.max} %`).join(' · ')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {rules ? (
         <svg className="memo__svg" viewBox="0 0 300 175" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Schéma : où taper selon ses PV">
           <circle cx={P.x} cy={18} r={9} className="memo__boss" />
@@ -57,7 +71,7 @@ export const Memo = memo(function Memo({ rules, hp, melee, quarterTurns, onClose
             Boss / mob
           </text>
           <line x1={P.x} y1={28} x2={P.x} y2={P.y - 12} className="memo__link" />
-          {memoBranches(rules).map(({ direction, ranges }) => {
+          {branches.map(({ direction, ranges }) => {
             const a = ARMS[direction];
             const on = direction === active;
             const side = direction !== 'behind';

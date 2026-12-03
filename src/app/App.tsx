@@ -10,6 +10,7 @@ import { isFloor, tileKind, type ArenaMap } from '../features/map';
 import { aimCells, deviationLabel, totalQuarterTurns } from '../features/pi';
 import { EMPTY_PLACEMENT, leftClick, rightClick, type Placement } from '../features/placement';
 import { MAP, RULES } from './data';
+import { version } from '../../package.json';
 
 const map = MAP.ok ? MAP.map : null;
 const rules = RULES.ok && RULES.rules.validated ? RULES.rules : null;
@@ -125,6 +126,7 @@ export function App() {
             {notes.join(' · ')}
           </span>
           {map && <HoverLabel map={map} />}
+          <span className="legend__version">Version {version}</span>
         </footer>
       </div>
     </div>

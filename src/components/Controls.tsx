@@ -48,17 +48,22 @@ export const Controls = memo(function Controls({ hp, onHp, deviation, melee, max
           />
           %
         </label>
-        <input
-          type="range"
-          list="hp-thresholds"
-          min={0}
-          max={100}
-          step={1}
-          value={hp}
-          aria-label="Points de vie en %"
-          onInput={(e) => onHp(Number(e.currentTarget.value))}
-          onWheel={(e) => onHp(step(hp, e.deltaY))}
-        />
+        <div className="hp-slider" style={{ '--hp': `${hp}%` }}>
+          {thresholds.map((t) => (
+            <span key={t} className="hp-slider__tick" style={{ '--at': String(t / 100) }} aria-hidden="true" />
+          ))}
+          <input
+            type="range"
+            list="hp-thresholds"
+            min={0}
+            max={100}
+            step={1}
+            value={hp}
+            aria-label="Points de vie en %"
+            onInput={(e) => onHp(Number(e.currentTarget.value))}
+            onWheel={(e) => onHp(step(hp, e.deltaY))}
+          />
+        </div>
         <datalist id="hp-thresholds">
           {thresholds.map((t) => (
             <option key={t} value={t} />
@@ -86,7 +91,7 @@ export const Controls = memo(function Controls({ hp, onHp, deviation, melee, max
           +
         </button>
       </div>
-      <button type="button" className="btn" onClick={onReset} title="Vider la carte (garde les PV et le zoom)">
+      <button type="button" className="btn btn--gold" onClick={onReset} title="Vider la carte (garde les PV et le zoom)">
         Reset
       </button>
     </div>
