@@ -23,7 +23,7 @@ Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte H
 
 ## Mode Practice
 
-Onglet **Practice** dans la barre de titre : une situation tirée au hasard (moi en bleu, une cible en rouge, un % de PV) ; cliquer la case où lancer le sort. Juste : case verte et situation suivante. Faux : mon clic cerclé d'orange, la bonne case en jaune un instant. Chronomètre par situation, score, série et record (gardé sur la machine), temps moyen ; ↺ recommence la série. Les situations sont toujours jouables (cases existantes, lignes de vue dégagées) et s'allongent avec la série ; les PV tombent souvent pile sur les seuils. Les deux onglets gardent leur état.
+Onglet **Practice** dans la barre de titre : une situation tirée au hasard (moi en bleu, une cible en rouge, un % de PV) ; cliquer la case où lancer le sort, ou **Impossible** quand aucune case ne convient (case à viser hors carte, trou, obstacle, ou sans ligne de vue depuis moi ; environ une situation sur quatre). Juste : case verte et situation suivante. Faux : mon clic cerclé d'orange, la bonne case en jaune un instant (ou la raison de l'impossibilité). Chronomètre par situation, score, série et record (gardé sur la machine), temps moyen ; ↺ recommence la série. Les situations jouables le sont vraiment (cases existantes, lignes de vue dégagées) et s'allongent avec la série ; les PV tombent souvent pile sur les seuils. Les deux onglets gardent leur état.
 
 ## Données
 
