@@ -1,8 +1,8 @@
-// Mode Practice (issue #34) : situations tirées au hasard, toujours jouables, et suivi d'une
-// série. Pur : le hasard vient d'un générateur passé en paramètre (graine pour les tests).
-import { cellKey, rotateAround, sameCell, type Cell } from '../grid';
-import { isFloor, tileKind, type ArenaMap } from '../map';
-import { totalQuarterTurns, type PiRules } from '../pi';
+// Mode Practice (issue #34) : situations tirées au hasard, jouables ou impossibles, et suivi
+// d'une série. Pur : le hasard vient d'un générateur passé en paramètre (graine pour les tests).
+import { cellKey, rotateAround, sameCell, type Cell } from "../grid";
+import { isFloor, tileKind, type ArenaMap } from "../map";
+import { totalQuarterTurns, type PiRules } from "../pi";
 
 export type Rng = () => number;
 
@@ -18,11 +18,14 @@ export function seededRng(seed: number): Rng {
   };
 }
 
-const pick = <T>(rng: Rng, items: readonly T[]): T => items[Math.floor(rng() * items.length)]!;
-const int = (rng: Rng, min: number, max: number) => min + Math.floor(rng() * (max - min + 1));
+const pick = <T>(rng: Rng, items: readonly T[]): T =>
+  items[Math.floor(rng() * items.length)]!;
+const int = (rng: Rng, min: number, max: number) =>
+  min + Math.floor(rng() * (max - min + 1));
 
 /** Distance en cases (déplacement orthogonal, comme la portée dans Pifus). */
-export const distance = (a: Cell, b: Cell): number => Math.abs(a.r - b.r) + Math.abs(a.c - b.c);
+export const distance = (a: Cell, b: Cell): number =>
+  Math.abs(a.r - b.r) + Math.abs(a.c - b.c);
 
 /** Même ligne, même colonne ou même diagonale de la grille. */
 export const isAligned = (a: Cell, b: Cell): boolean => {
@@ -52,25 +55,39 @@ export function hasLineOfSight(map: ArenaMap, from: Cell, to: Cell): boolean {
       err += dr;
       c += sc;
     }
-    if ((r !== to.r || c !== to.c) && tileKind(map, { r, c }) === 'obstacle') return false;
+    if ((r !== to.r || c !== to.c) && tileKind(map, { r, c }) === "obstacle")
+      return false;
   }
   return true;
 }
 
-export type Difficulty = 'short' | 'long' | 'advanced';
+export type Difficulty = "short" | "long" | "advanced";
 
 /** Difficulté progressive selon la série en cours (comme l'entraînement de Pifus). */
-export const difficultyFor = (streak: number): Difficulty => (streak < 3 ? 'short' : streak < 6 ? 'long' : 'advanced');
+export const difficultyFor = (streak: number): Difficulty =>
+  streak < 3 ? "short" : streak < 6 ? "long" : "advanced";
 
-const DISTANCE: Record<Difficulty, [number, number]> = { short: [2, 4], long: [5, 10], advanced: [2, 14] };
+const DISTANCE: Record<Difficulty, [number, number]> = {
+  short: [2, 4],
+  long: [5, 10],
+  advanced: [2, 14],
+};
 
 export interface Situation {
   readonly player: Cell;
   readonly target: Cell;
   readonly hp: number;
-  /** Case à cliquer pour toucher la cible. */
+  /**
+   * Case à cliquer pour toucher la cible. Dans une situation impossible, case théorique
+   * (hors carte, trou, obstacle ou sans ligne de vue depuis le joueur) : la bonne réponse est
+   * alors le bouton « Impossible ».
+   */
   readonly answer: Cell;
+  readonly impossible: boolean;
 }
+
+/** Part des situations impossibles proposées en Practice. */
+export const IMPOSSIBLE_RATE = 0.25;
 
 /** % de PV tiré dans une tranche au hasard ; une fois sur trois, pile sur une borne de tranche. */
 function drawHp(rules: PiRules, rng: Rng): number {
@@ -78,19 +95,52 @@ function drawHp(rules: PiRules, rng: Rng): number {
   return rng() < 1 / 3 ? pick(rng, [b.min, b.max]) : int(rng, b.min, b.max);
 }
 
-/**
- * Situation jouable : joueur, cible et réponse sur des cases jouables distinctes, lignes de vue
- * dégagées (joueur → cible, joueur → réponse, cible → réponse), distance selon la difficulté
- * (cible alignée sauf en « advanced »). `null` si rien n'est trouvé (carte vide…).
- */
 const floorCache = new WeakMap<ArenaMap, Cell[]>();
 const floorCells = (map: ArenaMap): Cell[] => {
   let floor = floorCache.get(map);
-  if (!floor) floorCache.set(map, (floor = map.cells.filter((c) => isFloor(map, c))));
+  if (!floor)
+    floorCache.set(map, (floor = map.cells.filter((c) => isFloor(map, c))));
   return floor;
 };
 
-export function generateSituation(map: ArenaMap, rules: PiRules, rng: Rng, difficulty: Difficulty): Situation | null {
+/**
+ * Situation tirée au hasard. Joueur et cible sur des cases jouables distinctes, ligne de vue
+ * joueur → cible dégagée, distance selon la difficulté (cible alignée sauf en « advanced »).
+ * - jouable (`impossible` faux) : réponse sur une case jouable, lignes de vue dégagées
+ *   joueur → réponse et cible → réponse ;
+ * - impossible (`impossible` vrai) : la case à viser n'est pas jouable (hors carte, trou,
+ *   obstacle) ou n'est pas visible depuis le joueur.
+ * Si aucune situation impossible n'est trouvée, repli sur une jouable. `null` si rien n'est
+ * trouvé (carte vide…).
+ */
+export function generateSituation(
+  map: ArenaMap,
+  rules: PiRules,
+  rng: Rng,
+  difficulty: Difficulty,
+  impossible = false,
+): Situation | null {
+  if (impossible) {
+    const s = draw(map, rules, rng, difficulty, true);
+    if (s) return s;
+  }
+  return draw(map, rules, rng, difficulty, false);
+}
+
+/** Case à viser impossible : pas une case jouable, ou pas de ligne de vue depuis le joueur. */
+export const isUnreachable = (
+  map: ArenaMap,
+  player: Cell,
+  answer: Cell,
+): boolean => !isFloor(map, answer) || !hasLineOfSight(map, player, answer);
+
+function draw(
+  map: ArenaMap,
+  rules: PiRules,
+  rng: Rng,
+  difficulty: Difficulty,
+  impossible: boolean,
+): Situation | null {
   const floor = floorCells(map);
   if (floor.length < 2) return null;
   const [minD, maxD] = DISTANCE[difficulty];
@@ -99,15 +149,24 @@ export function generateSituation(map: ArenaMap, rules: PiRules, rng: Rng, diffi
     const target = pick(rng, floor);
     const d = distance(player, target);
     if (d < minD || d > maxD || sameCell(player, target)) continue;
-    if (difficulty !== 'advanced' && !isAligned(player, target)) continue;
+    if (difficulty !== "advanced" && !isAligned(player, target)) continue;
     const hp = drawHp(rules, rng);
     const q = totalQuarterTurns(rules, hp, 0);
     if (q === null) continue;
     const answer = rotateAround(target, player, q);
-    if (!isFloor(map, answer) || sameCell(answer, target)) continue;
-    if (!hasLineOfSight(map, player, target) || !hasLineOfSight(map, player, answer)) continue;
-    if (!hasLineOfSight(map, target, answer)) continue;
-    return { player, target, hp, answer };
+    if (sameCell(answer, target) || !hasLineOfSight(map, player, target))
+      continue;
+    if (impossible) {
+      if (isUnreachable(map, player, answer))
+        return { player, target, hp, answer, impossible };
+      continue;
+    }
+    if (
+      isUnreachable(map, player, answer) ||
+      !hasLineOfSight(map, target, answer)
+    )
+      continue;
+    return { player, target, hp, answer, impossible };
   }
   return null;
 }
@@ -121,9 +180,19 @@ export interface PracticeStats {
   readonly correctMs: number;
 }
 
-export const EMPTY_STATS: PracticeStats = { correct: 0, wrong: 0, streak: 0, bestStreak: 0, correctMs: 0 };
+export const EMPTY_STATS: PracticeStats = {
+  correct: 0,
+  wrong: 0,
+  streak: 0,
+  bestStreak: 0,
+  correctMs: 0,
+};
 
-export function recordAnswer(stats: PracticeStats, ok: boolean, ms: number): PracticeStats {
+export function recordAnswer(
+  stats: PracticeStats,
+  ok: boolean,
+  ms: number,
+): PracticeStats {
   if (!ok) return { ...stats, wrong: stats.wrong + 1, streak: 0 };
   const streak = stats.streak + 1;
   return {
@@ -136,7 +205,9 @@ export function recordAnswer(stats: PracticeStats, ok: boolean, ms: number): Pra
 }
 
 /** Temps moyen d'une bonne réponse, en secondes (null avant la première). */
-export const averageSeconds = (s: PracticeStats): number | null => (s.correct ? s.correctMs / s.correct / 1000 : null);
+export const averageSeconds = (s: PracticeStats): number | null =>
+  s.correct ? s.correctMs / s.correct / 1000 : null;
 
 /** Clé stable d'une situation (évite de reproposer deux fois de suite la même). */
-export const situationKey = (s: Situation): string => `${cellKey(s.player)}>${cellKey(s.target)}@${s.hp}`;
+export const situationKey = (s: Situation): string =>
+  `${cellKey(s.player)}>${cellKey(s.target)}@${s.hp}`;
