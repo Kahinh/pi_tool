@@ -1,7 +1,8 @@
 // Placement (issue H3 #26) : un joueur, des alliés (posés par la détection), des ennemis numérotés
 // par ordre de pose. Le numéro d'un ennemi = sa position dans la liste + 1 : en retirer un fait
 // descendre ceux d'après, et un nouvel ennemi prend le dernier numéro + 1. La détection ne sait pas
-// quel allié est le joueur : c'est l'utilisateur qui le désigne (clic gauche sur un allié).
+// quel allié est le joueur : s'il n'y en a qu'un, c'est lui ; sinon l'utilisateur le désigne
+// (clic gauche sur un allié).
 // Fonctions pures, sans mutation.
 import { cellKey, sameCell, type Cell } from '../grid';
 
@@ -32,7 +33,8 @@ function unique(cells: readonly Cell[], taken: Set<string>, placeable: (cell: Ce
 
 /**
  * Placement issu d'une détection : tous les alliés, tous les ennemis (numérotés dans l'ordre de
- * lecture de l'écran), aucun joueur tant que l'utilisateur ne l'a pas désigné. Doublons retirés ;
+ * lecture de l'écran). Un seul allié : il est le joueur ; plusieurs : aucun joueur tant que
+ * l'utilisateur ne l'a pas désigné. Doublons retirés ;
  * une case vue dans les deux équipes reste ennemie ; une case où rien ne peut se tenir
  * (`placeable` faux : hors carte, trou, obstacle) est ignorée.
  */
@@ -44,6 +46,8 @@ export function fromDetection(
   const taken = new Set<string>();
   const e = unique([...enemies].sort(screenOrder), taken, placeable);
   const a = unique([...allies].sort(screenOrder), taken, placeable);
+  // Un seul allié : c'est forcément le joueur. Plusieurs : l'utilisateur le désigne.
+  if (a.length === 1) return { player: a[0]!, allies: [], enemies: e };
   return { player: null, allies: a, enemies: e };
 }
 

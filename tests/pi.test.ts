@@ -113,8 +113,12 @@ describe('cases à viser', () => {
     expect(aimCells(map, p, 2)[0]).toMatchObject({ aim: { r: -2, c: -1 }, status: 'occupied' });
   });
 
-  it('alliés détectés mais joueur pas encore choisi : aucune case à viser', () => {
-    expect(aimCells(map, fromDetection([P], [{ r: 2, c: 1 }]), 2)).toEqual([]);
+  it('plusieurs alliés détectés, joueur pas encore choisi : aucune case à viser', () => {
+    expect(aimCells(map, fromDetection([P, { r: -3, c: 2 }], [{ r: 2, c: 1 }]), 2)).toEqual([]);
+  });
+
+  it('un seul allié détecté : il est le joueur, cases à viser aussitôt', () => {
+    expect(aimCells(map, fromDetection([P], [{ r: 2, c: 1 }]), 2)).toHaveLength(1);
   });
 });
 
