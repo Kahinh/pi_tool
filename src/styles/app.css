@@ -779,6 +779,13 @@ input {
   stroke-dasharray: var(--pt-memo-link-dash);
 }
 
+/* Zone de survol d'une branche : invisible, capte la souris. */
+.memo__zone {
+  fill: transparent;
+  pointer-events: all;
+  cursor: default;
+}
+
 .memo__arm {
   stroke: var(--pt-border-field);
   stroke-width: var(--pt-pair-stroke-w);
