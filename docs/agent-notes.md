@@ -15,6 +15,10 @@ Trace des frictions rencontrées pendant le développement. **Une erreur vue deu
 
 ## Notes
 
+### 2026-12-06 — `test-fragile` — Calage automatique vert sur synthèse, faux sur le vrai jeu
+Le calage passait sur des images de synthèse (décor bruité directement autour de l'arène). Sur de vraies captures de Dofus 3, il trouvait une grille deux fois trop grande, avec un meilleur score que la vraie : les abords à deux cases mêlaient neige, rebord et ciel.
+**Garde-fou :** abords limités aux cases voisines du bord ; images de synthèse dotées de la bande claire observée ; mesures sur captures réelles consignées dans docs/research/calage.md (images hors dépôt). Tout réglage de vision se valide sur des captures réelles avant d'être fusionné.
+
 ### 2026-11-29 — `correction-humaine` — Case marquée derrière le rocher dessinée par-dessus
 Les cases colorées étaient dessinées après tout le sol, obstacles compris : une case juste derrière un bloc passait devant lui. Vu par l'utilisateur, pas par les contrôles (qui ne regardaient que le DOM et une vue où aucune case n'était derrière un bloc).
 **Garde-fou :** ordre de dessin en trois couches dans MapView (sol → cases colorées → obstacles → numéros) ; parcours navigateur « behind » (ennemis juste derrière le bloc central, `elementsFromPoint` doit trouver le dessus du bloc avant la case).

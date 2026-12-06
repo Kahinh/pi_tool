@@ -6,7 +6,7 @@ Les numéros entre parenthèses renvoient aux issues du dépôt.
 
 - Mémo : la branche en jaune (gauche, droite, derrière) suit le survol de la souris, sur le schéma ou dans la liste, au lieu des PV.
 - Détection (en cours, branche `feature/detection`) : placement à trois listes (joueur, alliés, ennemis) ; un clic gauche sur un allié en fait le joueur ; une case à viser sur un allié est signalée occupée ; invite « Clique sur ton personnage » tant que le joueur n'est pas désigné ; un seul allié détecté est directement le joueur.
-- Identification automatique (en cours, `feature/detection`) : bouton « Auto » en bas ; capture ponctuelle de la fenêtre Dofus (Windows) ; le premier appui de la session cale seul la grille de l'outil sur celle du jeu, les suivants la réutilisent. Détection des ronds à venir.
+- Identification automatique (en cours, `feature/detection`) : bouton « Auto » en bas ; capture ponctuelle de la fenêtre Dofus (Windows) ; le premier appui de la session cale seul la grille de l'outil sur celle du jeu, les suivants la réutilisent. Calage vérifié sur des captures réelles de la salle du Comte (docs/research/calage.md). Détection des ronds à venir.
 - Bascule sur Tauri 2 + React/TypeScript (#30) : fenêtre toujours au premier plan, raccourci Ctrl+Alt+H, zone de notification. L'ancienne version Python (overlay, vision, OCR) est abandonnée.
 - Carte du Comte et règle PI reprises de Pifus, validées (#20, #27).
 - Carte isométrique du Comte avec survol (#25), zoom à la molette centré sur le curseur (#33).

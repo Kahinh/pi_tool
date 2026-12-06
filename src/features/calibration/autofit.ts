@@ -1,13 +1,13 @@
 // Calage automatique, sans intervention de l'utilisateur (première identification d'une session).
 // Aucune couleur du jeu n'est supposée : on cherche la position et la taille de la grille pour
 // lesquelles le sol de l'arène (cases jouables de la carte) se distingue le mieux de ses abords
-// (cases hors carte jusqu'à deux cases du bord). Mesure : séparation de Fisher des couleurs
+// (cases hors carte voisines du bord : sur Dofus 3, la bande de neige autour de l'arène). Mesure : séparation de Fisher des couleurs
 // échantillonnées, |μ_sol − μ_abords|² / (σ²_sol + σ²_abords).
 // Recherche grossière sur une image réduite, puis affinage local sur une image plus fine.
 // Refus (null) si le meilleur calage est trop peu net, ou à peine meilleur qu'un calage nettement
-// différent : mieux vaut aucun calage qu'un faux, gardé toute la session. Seuils PROVISOIRES,
-// mesurés sur des images de synthèse (arène ≈ 1, décor seul < 0,2) : à confirmer sur des captures
-// réelles du combat.
+// différent : mieux vaut aucun calage qu'un faux, gardé toute la session. Seuils mesurés sur
+// trois captures réelles de la salle du Comte (score ≈ 2,4, 2ᵉ calage ≈ 0,7) et une autre salle
+// (refusée) : voir docs/research/calage.md ; à revoir sur d'autres résolutions.
 import { cellKey, type Cell } from '../grid';
 import { tileKind, type ArenaMap } from '../map';
 import { ISO_RATIO, type Calibration } from './calibration';
@@ -75,9 +75,7 @@ interface Samples {
   readonly around: Float64Array;
 }
 
-const NEAR = 2;
-
-function samplesFor(map: ArenaMap, offsets: readonly (readonly [number, number])[]): Samples {
+function samplesFor(map: ArenaMap, offsets: readonly (readonly [number, number])[], near: number): Samples {
   const floor: number[] = [];
   const around: number[] = [];
   const seen = new Set<string>();
@@ -90,8 +88,8 @@ function samplesFor(map: ArenaMap, offsets: readonly (readonly [number, number])
   };
   for (const cell of map.cells) {
     if (tileKind(map, cell) === 'floor') push(floor, cell);
-    for (let dr = -NEAR; dr <= NEAR; dr++) {
-      for (let dc = -NEAR; dc <= NEAR; dc++) {
+    for (let dr = -near; dr <= near; dr++) {
+      for (let dc = -near; dc <= near; dc++) {
         const n = { r: cell.r + dr, c: cell.c + dc };
         const k = cellKey(n);
         if (seen.has(k) || tileKind(map, n)) continue;
@@ -187,6 +185,8 @@ export interface AutoFitOptions {
   /** Largeur de l'arène, en fraction de la largeur de l'image : bornes de recherche. */
   readonly minArenaFraction?: number;
   readonly maxArenaFraction?: number;
+  /** Abords : cases hors carte jusqu'à `near` cases (r, c) d'une case de la carte. */
+  readonly near?: number;
 }
 
 /** Score minimal du calage retenu (séparation sol / abords). Provisoire, voir en tête. */
@@ -199,7 +199,7 @@ export const MIN_MARGIN = 1.3;
  * (voir `MIN_SCORE`, `MIN_MARGIN`).
  */
 export function autoFit(img: RgbaImage, map: ArenaMap, opts: AutoFitOptions = {}): Fit | null {
-  const { coarseWidth = 240, fineWidth = 960, minArenaFraction = 0.3, maxArenaFraction = 1.05 } = opts;
+  const { coarseWidth = 240, fineWidth = 960, minArenaFraction = 0.3, maxArenaFraction = 1.05, near = 1 } = opts;
   if (map.cells.length === 0 || img.width < 32 || img.height < 32) return null;
   const box = arenaBox(map);
   const boxW = box.maxU - box.minU;
@@ -209,7 +209,7 @@ export function autoFit(img: RgbaImage, map: ArenaMap, opts: AutoFitOptions = {}
 
   // 1. Recherche grossière.
   const coarse = reduce(img, coarseWidth);
-  const centers = samplesFor(map, CENTER);
+  const centers = samplesFor(map, CENTER, near);
   const W = coarse.width;
   const H = coarse.height;
   const wMin = Math.max(2, (minArenaFraction * W) / boxW);
@@ -232,7 +232,7 @@ export function autoFit(img: RgbaImage, map: ArenaMap, opts: AutoFitOptions = {}
 
   // 2. Affinage local (recherche par motif) sur une image plus fine.
   const fine = reduce(img, fineWidth);
-  const spread = samplesFor(map, SPREAD);
+  const spread = samplesFor(map, SPREAD, near);
   const s = coarse.k / fine.k;
   // Centre d'un bloc grossier en pixels fins : x_fin = x_grossier · s + (s − 1) / 2.
   const o = (s - 1) / 2;
@@ -281,4 +281,12 @@ export function autoFit(img: RgbaImage, map: ArenaMap, opts: AutoFitOptions = {}
     score: winner.score,
     cal: { x: winner.x * k + (k - 1) / 2, y: winner.y * k + (k - 1) / 2, w: winner.w * k, h: winner.w * ISO_RATIO * k },
   };
+}
+
+/** Score (séparation sol / abords) d'un calage donné, mesuré comme l'affinage d'`autoFit`. */
+export function scoreCalibration(img: RgbaImage, map: ArenaMap, cal: Calibration, fineWidth = 960, near = 1): number {
+  const fine = reduce(img, fineWidth);
+  const k = fine.k;
+  const o = (k - 1) / 2;
+  return separation(fine, samplesFor(map, SPREAD, near), (cal.x - o) / k, (cal.y - o) / k, cal.w / k, cal.h / k);
 }
