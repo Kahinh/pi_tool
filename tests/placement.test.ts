@@ -68,6 +68,18 @@ describe('alliés (détection) : choisir son personnage', () => {
     expect(detected.allies).toEqual([A, B]);
     expect(detected.enemies).toHaveLength(2);
   });
+  it('un seul allié détecté : c’est le joueur, aucun clic nécessaire', () => {
+    const p = fromDetection([A], [C, D]);
+    expect(p.player).toEqual(A);
+    expect(p.allies).toEqual([]);
+  });
+  it('un seul allié restant après filtrage (doublon, case non jouable) : c’est le joueur', () => {
+    expect(fromDetection([A, A], [C]).player).toEqual(A);
+    expect(fromDetection([A, B], [C], (cell) => !sameCell(cell, B)).player).toEqual(A);
+  });
+  it('aucun allié : pas de joueur', () => {
+    expect(fromDetection([], [C]).player).toBeNull();
+  });
   it('clic gauche sur un allié : il devient le joueur', () => {
     const p = leftClick(detected, B, true);
     expect(p.player).toEqual(B);
@@ -87,13 +99,13 @@ describe('alliés (détection) : choisir son personnage', () => {
     expect(p.enemies).toEqual([{ r: 0, c: 0 }, { r: 1, c: 0 }, { r: 0, c: 1 }, { r: 3, c: 3 }]);
   });
   it('doublons et case à la fois alliée et ennemie : gardée une fois, ennemi prioritaire', () => {
-    const p = fromDetection([A, A, B], [B, C, C]);
-    expect(p.allies).toEqual([A]);
+    const p = fromDetection([A, A, B, E], [B, C, C]);
+    expect(p.allies).toEqual([A, E]);
     expect(p.enemies).toEqual([C, B]); // C (y = 1) avant B (y = 3)
   });
   it('case où rien ne peut se tenir (hors carte, trou, obstacle) : ignorée', () => {
-    const p = fromDetection([A, B], [C, D], (cell) => !sameCell(cell, B) && !sameCell(cell, D));
-    expect(p.allies).toEqual([A]);
+    const p = fromDetection([A, B, E], [C, D], (cell) => !sameCell(cell, B) && !sameCell(cell, D));
+    expect(p.allies).toEqual([A, E]);
     expect(p.enemies).toEqual([C]);
   });
 });

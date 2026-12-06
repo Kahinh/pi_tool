@@ -25,4 +25,4 @@ description: Livrer une issue de pi_tool (V0.x, H1–H6, plus tard Practice) de 
 
 ## Hors périmètre (refuser ou demander)
 
-Lecture d'écran autre que la capture ponctuelle de la fenêtre Dofus déclenchée par l'utilisateur (invariant 1), capture en continu, OCR, overlay sur le jeu, lecture mémoire, sniffing, envoi de clics ou de touches au jeu, télémétrie, compte, backend.
+Lecture d'écran autre que la capture ponctuelle de la fenêtre Dofus déclenchée par l'utilisateur (invariant 1), capture en continu, OCR, overlay qui capte les clics ou le focus, lecture mémoire, sniffing, envoi de clics ou de touches au jeu, télémétrie, compte, backend.
