@@ -23,6 +23,9 @@ describe('couleur d’anneau (valeurs relevées sur des captures réelles, docs/
     ['anneau allié sombre', 211, 0.62, 0.58, 'ally'],
     ['anneau ennemi', 19, 0.9, 0.71, 'enemy'],
     ['sol vide', 19, 0.63, 0.69, null],
+    ['sol dans l’ombre, bas de l’arène', 22, 0.86, 0.56, null],
+    ['sol saturé, peu sombre', 22, 0.82, 0.64, null],
+    ['bord du disque bleu à croix', 211, 0.5, 0.8, null],
     ['disque bleu pâle à croix', 211, 0.39, 0.98, null],
     ['glyphe turquoise', 180, 0.5, 0.9, null],
     ['corps sombre d’une entité', 240, 0.05, 0.3, null],
@@ -84,6 +87,27 @@ describe('détection des anneaux', () => {
     ]), CAL, map);
     expect(dets.map((d) => d.cell)).toEqual(expect.arrayContaining([{ r: -12, c: -7 }, { r: -11, c: -8 }]));
     expect(dets).toHaveLength(2);
+  });
+
+  it('anneau large qui déborde sur la case voisine : une seule entité', () => {
+    // Anneau de 0,32 à 0,76 case : il atteint les points de lecture des cases voisines.
+    const wide = [0.38, 0.5, 0.62, 0.7].map((radius) => ({ r: -4, c: 0, color: ENEMY, radius }));
+    const dets = detectRings(scene(wide), CAL, map);
+    expect(dets.map((d) => d.cell)).toEqual([{ r: -4, c: 0 }]);
+  });
+
+  it('entité à moitié cachée (anneau visible d’un seul côté) mais seule : gardée', () => {
+    const img = scene([{ r: -4, c: 0, color: ALLY }]);
+    // Moitié avant de l'anneau recouverte de sol (comme derrière un bloc).
+    const floor = rgb(19, 0.63, 0.69);
+    const base = cellToImage(CAL, { r: -4, c: 0 });
+    for (let y = Math.ceil(base.y); y < base.y + CAL.h; y++) {
+      for (let x = Math.floor(base.x - CAL.w); x < base.x + CAL.w; x++) {
+        const i = (y * img.width + x) * 4;
+        (img.data as Uint8ClampedArray).set(floor, i);
+      }
+    }
+    expect(detectRings(img, CAL, map).map((d) => [d.team, d.cell])).toEqual([['ally', { r: -4, c: 0 }]]);
   });
 
   it('sol vide et disque bleu pâle : rien', () => {

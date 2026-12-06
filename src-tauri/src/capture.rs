@@ -5,21 +5,26 @@
 //! (`set_content_protected`, `lib.rs`) : posée par-dessus le jeu, elle n'apparaît pas dans l'image.
 //! L'image est renvoyée à la page, analysée en mémoire, jamais enregistrée.
 //!
-//! Format renvoyé : largeur (u32 LE), hauteur (u32 LE), puis les pixels RGBA ligne par ligne.
+//! Format renvoyé : largeur (u32 LE), hauteur (u32 LE), puis les pixels RGBA ligne par ligne,
+//! construits dans un seul tampon (voir `finish`).
 
 use tauri::ipc::Response;
 
-/// En-tête puis pixels RGBA (pur, testé) : `bgra` vient de Windows (BGRA, alpha non fiable).
+/// Taille de l'en-tête : largeur puis hauteur, en u32 little-endian.
+pub const HEADER: usize = 8;
+
+/// Termine sur place la réponse : en-tête écrit dans les `HEADER` premiers octets, pixels BGRA de
+/// Windows (alpha non fiable) convertis en RGBA opaques. Un seul tampon de bout en bout : la capture
+/// d'une fenêtre 2560 × 1440 pèse 14 Mo (pur, testé).
 // Utilisée par la capture Windows seulement (et les tests).
 #[cfg_attr(not(windows), allow(dead_code))]
-pub fn encode(width: u32, height: u32, bgra: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(8 + bgra.len());
-    out.extend_from_slice(&width.to_le_bytes());
-    out.extend_from_slice(&height.to_le_bytes());
-    for px in bgra.chunks_exact(4) {
-        out.extend_from_slice(&[px[2], px[1], px[0], 255]);
+pub fn finish(width: u32, height: u32, buf: &mut [u8]) {
+    buf[..4].copy_from_slice(&width.to_le_bytes());
+    buf[4..HEADER].copy_from_slice(&height.to_le_bytes());
+    for px in buf[HEADER..].chunks_exact_mut(4) {
+        px.swap(0, 2);
+        px[3] = 255;
     }
-    out
 }
 
 /// Vrai si l'image est presque entièrement noire (fenêtre réduite, rendu GPU non capturé).
@@ -132,7 +137,9 @@ mod platform {
             .checked_mul(h as usize)
             .and_then(|n| n.checked_mul(4))
             .ok_or("Fenêtre Dofus trop grande.")?;
-        let mut bgra = vec![0u8; len];
+        // En-tête et pixels dans le même tampon : aucune copie après la capture.
+        let mut buf = vec![0u8; super::HEADER + len];
+        let bgra = &mut buf[super::HEADER..];
         // SAFETY : objets GDI créés ici, vérifiés, puis libérés dans l'ordre inverse ; le bitmap est
         // désélectionné avant GetDIBits ; `bgra` fait exactement w × h × 4 octets, décrits par `info`
         // (32 bits, lignes de haut en bas). Lecture de l'écran seulement : rien n'est envoyé au jeu.
@@ -184,10 +191,11 @@ mod platform {
         if !copied {
             return Err("Copie de l'écran impossible (mémoire graphique ?).".into());
         }
-        if super::is_black(&bgra) {
+        if super::is_black(bgra) {
             return Err("Capture noire : mettre Dofus en mode fenêtré ou plein écran fenêtré.".into());
         }
-        Ok(super::encode(w as u32, h as u32, &bgra))
+        super::finish(w as u32, h as u32, &mut buf);
+        Ok(buf)
     }
 }
 
@@ -203,9 +211,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn encode_writes_size_then_rgba() {
-        let out = encode(2, 1, &[1, 2, 3, 0, 4, 5, 6, 9]);
-        assert_eq!(out, vec![2, 0, 0, 0, 1, 0, 0, 0, 3, 2, 1, 255, 6, 5, 4, 255]);
+    fn finish_writes_size_then_rgba_in_place() {
+        let mut buf = vec![0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 0, 4, 5, 6, 9];
+        finish(2, 1, &mut buf);
+        assert_eq!(buf, vec![2, 0, 0, 0, 1, 0, 0, 0, 3, 2, 1, 255, 6, 5, 4, 255]);
     }
 
     #[test]

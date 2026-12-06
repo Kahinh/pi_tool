@@ -3,7 +3,8 @@
 // lesquelles le sol de l'arène (cases jouables de la carte) se distingue le mieux de ses abords
 // (cases hors carte voisines du bord : sur Dofus 3, la bande de neige autour de l'arène). Mesure : séparation de Fisher des couleurs
 // échantillonnées, |μ_sol − μ_abords|² / (σ²_sol + σ²_abords).
-// Recherche grossière sur une image réduite, puis affinage local sur une image plus fine.
+// Recherche grossière sur une image réduite, puis affinage local sur une image plus fine, enfin
+// précision au pixel sur le damier du sol (tiles.ts).
 // Refus (null) si le meilleur calage est trop peu net, ou à peine meilleur qu'un calage nettement
 // différent : mieux vaut aucun calage qu'un faux, gardé toute la session. Seuils mesurés sur
 // trois captures réelles de la salle du Comte (score ≈ 2,4, 2ᵉ calage ≈ 0,7) et une autre salle
@@ -11,6 +12,7 @@
 import { cellKey, type Cell } from '../grid';
 import { tileKind, type ArenaMap } from '../map';
 import { ISO_RATIO, type Calibration } from './calibration';
+import { refineOnTiles } from './tiles';
 
 /** Image RGBA (ImageData ou équivalent). */
 export interface RgbaImage {
@@ -38,35 +40,40 @@ interface Planes {
   readonly b: Float32Array;
 }
 
-function reduce(img: RgbaImage, maxWidth: number): Planes {
-  const k = Math.max(1, Math.ceil(img.width / maxWidth));
-  const width = Math.floor(img.width / k);
-  const height = Math.floor(img.height / k);
-  const r = new Float32Array(width * height);
-  const g = new Float32Array(width * height);
-  const b = new Float32Array(width * height);
+/** Facteur de réduction pour ramener `img` à `maxWidth` pixels de large au plus. */
+const factor = (img: RgbaImage, maxWidth: number): number => Math.max(1, Math.ceil(img.width / maxWidth));
+
+/** Moyenne du bloc k × k de `img` en (x, y) réduits, écrite dans les plans à l'indice `o`. */
+function block(img: RgbaImage, k: number, x: number, y: number, out: Planes, o: number): void {
   const d = img.data;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      let sr = 0;
-      let sg = 0;
-      let sb = 0;
-      for (let j = 0; j < k; j++) {
-        let i = ((y * k + j) * img.width + x * k) * 4;
-        for (let n = 0; n < k; n++, i += 4) {
-          sr += d[i]!;
-          sg += d[i + 1]!;
-          sb += d[i + 2]!;
-        }
-      }
-      const o = y * width + x;
-      const kk = k * k;
-      r[o] = sr / kk;
-      g[o] = sg / kk;
-      b[o] = sb / kk;
+  let sr = 0;
+  let sg = 0;
+  let sb = 0;
+  for (let j = 0; j < k; j++) {
+    let i = ((y * k + j) * img.width + x * k) * 4;
+    for (let n = 0; n < k; n++, i += 4) {
+      sr += d[i]!;
+      sg += d[i + 1]!;
+      sb += d[i + 2]!;
     }
   }
-  return { width, height, k, r, g, b };
+  const kk = k * k;
+  out.r[o] = sr / kk;
+  out.g[o] = sg / kk;
+  out.b[o] = sb / kk;
+}
+
+function emptyPlanes(img: RgbaImage, k: number): Planes {
+  const width = Math.floor(img.width / k);
+  const height = Math.floor(img.height / k);
+  const n = width * height;
+  return { width, height, k, r: new Float32Array(n), g: new Float32Array(n), b: new Float32Array(n) };
+}
+
+function reduce(img: RgbaImage, maxWidth: number): Planes {
+  const p = emptyPlanes(img, factor(img, maxWidth));
+  for (let y = 0; y < p.height; y++) for (let x = 0; x < p.width; x++) block(img, p.k, x, y, p, y * p.width + x);
+  return p;
 }
 
 /** Points d'échantillonnage en unités de case : image = (x + u·w, y + v·h). */
@@ -114,36 +121,109 @@ const SPREAD: readonly (readonly [number, number])[] = [
 const MAX_FLOOR_OUTSIDE = 0.1;
 const EPS = 4;
 
-/** Séparation sol / abords pour le calage `cal` exprimé en pixels de `p`. */
+/** Somme, somme des carrés et nombre de points lus ; `missing` : points hors de l'image. */
+interface Acc {
+  n: number;
+  missing: number;
+  sr: number;
+  sg: number;
+  sb: number;
+  qq: number;
+}
+const acc = (): Acc => ({ n: 0, missing: 0, sr: 0, sg: 0, sb: 0, qq: 0 });
+
+function add(p: Planes, o: number, a: Acc): void {
+  const r = p.r[o]!;
+  const g = p.g[o]!;
+  const b = p.b[o]!;
+  a.n++;
+  a.sr += r;
+  a.sg += g;
+  a.sb += b;
+  a.qq += r * r + g * g + b * b;
+}
+
+/** Séparation de Fisher à partir des sommes (voir en tête), ou -Infinity si la proposition est hors jeu. */
+function fisher(f: Acc, a: Acc): number {
+  if (f.n === 0 || a.n < 8 || f.missing > MAX_FLOOR_OUTSIDE * (f.n + f.missing)) return -Infinity;
+  const fr = f.sr / f.n, fg = f.sg / f.n, fb = f.sb / f.n;
+  const ar = a.sr / a.n, ag = a.sg / a.n, ab = a.sb / a.n;
+  const fv = f.qq / f.n - (fr * fr + fg * fg + fb * fb);
+  const av = a.qq / a.n - (ar * ar + ag * ag + ab * ab);
+  const d2 = (fr - ar) ** 2 + (fg - ag) ** 2 + (fb - ab) ** 2;
+  return d2 / (Math.max(fv, 0) + Math.max(av, 0) + EPS);
+}
+
+/** Pixel réduit d'un point (u, v) pour le calage (x, y, w, h), ou -1 hors de l'image. */
+function pixelAt(p: Planes, x: number, y: number, w: number, h: number, u: number, v: number): number {
+  const px = Math.round(x + u * w);
+  const py = Math.round(y + v * h);
+  return px < 0 || py < 0 || px >= p.width || py >= p.height ? -1 : py * p.width + px;
+}
+
+function gather(p: Planes, pts: Float64Array, x: number, y: number, w: number, h: number): Acc {
+  const a = acc();
+  for (let i = 0; i < pts.length; i += 2) {
+    const o = pixelAt(p, x, y, w, h, pts[i]!, pts[i + 1]!);
+    if (o < 0) a.missing++;
+    else add(p, o, a);
+  }
+  return a;
+}
+
+/** Séparation sol / abords pour le calage (x, y, w, h) exprimé en pixels de `p`. */
 function separation(p: Planes, s: Samples, x: number, y: number, w: number, h: number): number {
-  const stats = (pts: Float64Array) => {
-    let n = 0;
-    let missing = 0;
-    let sr = 0, sg = 0, sb = 0, qq = 0;
-    for (let i = 0; i < pts.length; i += 2) {
-      const px = Math.round(x + pts[i]! * w);
-      const py = Math.round(y + pts[i + 1]! * h);
-      if (px < 0 || py < 0 || px >= p.width || py >= p.height) {
-        missing++;
-        continue;
-      }
-      const o = py * p.width + px;
-      const r = p.r[o]!, g = p.g[o]!, b = p.b[o]!;
-      n++;
-      sr += r;
-      sg += g;
-      sb += b;
-      qq += r * r + g * g + b * b;
-    }
-    if (n === 0) return null;
-    const mr = sr / n, mg = sg / n, mb = sb / n;
-    return { n, missing, mr, mg, mb, v: qq / n - (mr * mr + mg * mg + mb * mb) };
-  };
-  const f = stats(s.floor);
-  const a = stats(s.around);
-  if (!f || !a || a.n < 8 || f.missing > MAX_FLOOR_OUTSIDE * (f.n + f.missing)) return -Infinity;
-  const d2 = (f.mr - a.mr) ** 2 + (f.mg - a.mg) ** 2 + (f.mb - a.mb) ** 2;
-  return d2 / (Math.max(f.v, 0) + Math.max(a.v, 0) + EPS);
+  return fisher(gather(p, s.floor, x, y, w, h), gather(p, s.around, x, y, w, h));
+}
+
+/**
+ * Points d'une taille de grille donnée, en décalages entiers depuis l'origine arrondie : la
+ * recherche grossière ne fait plus que des additions. (Arrondi des décalages, et non de la somme :
+ * écart d'un pixel réduit au plus, sans effet sur la recherche grossière, affinée ensuite.)
+ */
+interface Offsets {
+  readonly dx: Int32Array;
+  readonly dy: Int32Array;
+  readonly lin: Int32Array;
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+}
+
+function offsets(p: Planes, pts: Float64Array, w: number, h: number): Offsets {
+  const n = pts.length / 2;
+  const dx = new Int32Array(n);
+  const dy = new Int32Array(n);
+  const lin = new Int32Array(n);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < n; i++) {
+    dx[i] = Math.round(pts[2 * i]! * w);
+    dy[i] = Math.round(pts[2 * i + 1]! * h);
+    lin[i] = dy[i]! * p.width + dx[i]!;
+    minX = Math.min(minX, dx[i]!);
+    maxX = Math.max(maxX, dx[i]!);
+    minY = Math.min(minY, dy[i]!);
+    maxY = Math.max(maxY, dy[i]!);
+  }
+  return { dx, dy, lin, minX, maxX, minY, maxY };
+}
+
+function gatherFast(p: Planes, q: Offsets, bx: number, by: number): Acc {
+  const a = acc();
+  const inside = bx + q.minX >= 0 && bx + q.maxX < p.width && by + q.minY >= 0 && by + q.maxY < p.height;
+  if (inside) {
+    const base = by * p.width + bx;
+    for (let i = 0; i < q.lin.length; i++) add(p, base + q.lin[i]!, a);
+    return a;
+  }
+  for (let i = 0; i < q.lin.length; i++) {
+    const px = bx + q.dx[i]!;
+    const py = by + q.dy[i]!;
+    if (px < 0 || py < 0 || px >= p.width || py >= p.height) a.missing++;
+    else add(p, py * p.width + px, a);
+  }
+  return a;
 }
 
 interface Candidate {
@@ -228,11 +308,15 @@ export function autoFit(img: RgbaImage, map: ArenaMap, opts: AutoFitOptions = {}
     const h = w * ISO_RATIO;
     const dx = Math.max(1, w / 4);
     const dy = Math.max(1, h / 3);
+    const floor = offsets(coarse, centers.floor, w, h);
+    const around = offsets(coarse, centers.around, w, h);
     for (let ay = 0.15 * H; ay <= 0.85 * H; ay += dy) {
       for (let ax = 0.15 * W; ax <= 0.85 * W; ax += dx) {
         const x = ax - cu * w;
         const y = ay - cv * h;
-        const score = separation(coarse, centers, x, y, w, h);
+        const bx = Math.round(x);
+        const by = Math.round(y);
+        const score = fisher(gatherFast(coarse, floor, bx, by), gatherFast(coarse, around, bx, by));
         if (score > -Infinity) keepBest(best, { x, y, w, score }, 6);
       }
     }
@@ -284,18 +368,27 @@ export function autoFit(img: RgbaImage, map: ArenaMap, opts: AutoFitOptions = {}
   const runnerUp = refined[1]?.score ?? 0;
   if (winner.score < MIN_MARGIN * runnerUp) return null;
   const k = fine.k;
-  // Coordonnées de l'image d'origine (centre du bloc réduit).
-  return {
-    runnerUp,
-    score: winner.score,
-    cal: { x: winner.x * k + (k - 1) / 2, y: winner.y * k + (k - 1) / 2, w: winner.w * k, h: winner.w * ISO_RATIO * k },
-  };
+  // Coordonnées de l'image d'origine (centre du bloc réduit), puis précision sur le damier.
+  const found = { x: winner.x * k + (k - 1) / 2, y: winner.y * k + (k - 1) / 2, w: winner.w * k, h: winner.w * ISO_RATIO * k };
+  return { runnerUp, score: winner.score, cal: refineOnTiles(img, map, found) };
 }
 
-/** Score (séparation sol / abords) d'un calage donné, mesuré comme l'affinage d'`autoFit`. */
+/**
+ * Score (séparation sol / abords) d'un calage donné, mesuré comme l'affinage d'`autoFit` : mêmes
+ * pixels réduits, mais seuls ceux que lisent les points sont calculés (quelques milliers de blocs
+ * au lieu de toute l'image) : c'est la vérification faite à chaque identification.
+ */
 export function scoreCalibration(img: RgbaImage, map: ArenaMap, cal: Calibration, fineWidth = 960, near = 1): number {
-  const fine = reduce(img, fineWidth);
-  const k = fine.k;
+  const k = factor(img, fineWidth);
+  const fine = emptyPlanes(img, k);
   const o = (k - 1) / 2;
-  return separation(fine, samplesFor(map, SPREAD, near), (cal.x - o) / k, (cal.y - o) / k, cal.w / k, cal.h / k);
+  const [x, y, w, h] = [(cal.x - o) / k, (cal.y - o) / k, cal.w / k, cal.h / k];
+  const s = samplesFor(map, SPREAD, near);
+  for (const pts of [s.floor, s.around]) {
+    for (let i = 0; i < pts.length; i += 2) {
+      const at = pixelAt(fine, x, y, w, h, pts[i]!, pts[i + 1]!);
+      if (at >= 0) block(img, k, at % fine.width, Math.floor(at / fine.width), fine, at);
+    }
+  }
+  return separation(fine, s, x, y, w, h);
 }
