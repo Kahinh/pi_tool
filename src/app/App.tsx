@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { memo } from '../lib/memo';
 import { Controls } from '../components/Controls';
 import { MapView } from '../components/MapView';
 import { Memo } from '../components/Memo';
 import { Practice } from '../components/Practice';
 import { TitleBar, type Mode } from '../components/TitleBar';
+import { sameSize, type Calibration, type Size } from '../features/calibration';
 import type { Cell } from '../features/grid';
 import { isFloor, tileKind, type ArenaMap } from '../features/map';
 import { aimCells, deviationLabel, totalQuarterTurns } from '../features/pi';
 import { EMPTY_PLACEMENT, leftClick, rightClick, type Placement } from '../features/placement';
+import { captureGame } from '../lib/tauri/capture';
+import { calibrate } from './calibrate';
 import { MAP, RULES } from './data';
 import { version } from '../../package.json';
 
@@ -73,6 +76,36 @@ export function App() {
     setPlacement(EMPTY_PLACEMENT);
     setMelee(0);
   }, []);
+  // Identification automatique. La première d'une session cale la grille du jeu (calage gardé en
+  // mémoire pour cette taille de fenêtre, oublié en quittant) ; les suivantes le réutilisent.
+  const sessionRef = useRef<{ size: Size; cal: Calibration } | null>(null);
+  const [identifying, setIdentifying] = useState(false);
+  const [identifyNote, setIdentifyNote] = useState<string | null>(null);
+  const onIdentify = useCallback(async () => {
+    if (!map) return;
+    setIdentifying(true);
+    setIdentifyNote(null);
+    try {
+      const img = await captureGame();
+      const size = { width: img.width, height: img.height };
+      if (!sessionRef.current || !sameSize(sessionRef.current.size, size)) {
+        setIdentifyNote('Calage de la grille…');
+        const fit = await calibrate(img, map);
+        if (!fit) {
+          sessionRef.current = null;
+          setIdentifyNote('Arène introuvable sur la capture (combat contre le Comte affiché ?).');
+          return;
+        }
+        sessionRef.current = { size, cal: fit.cal };
+      }
+      // Détection des ronds bleus / rouges : à régler sur des captures réelles (à venir).
+      setIdentifyNote(`Grille calée (${size.width}×${size.height}). Ronds : détection à venir.`);
+    } catch (e) {
+      setIdentifyNote(e instanceof Error ? e.message : String(e));
+    } finally {
+      setIdentifying(false);
+    }
+  }, []);
   const onLeftClick = useCallback((cell: Cell) => setPlacement((p) => leftClick(p, cell, !!map && isFloor(map, cell))), []);
   const onRightClick = useCallback((cell: Cell) => setPlacement((p) => rightClick(p, cell, !!map && isFloor(map, cell))), []);
 
@@ -83,6 +116,7 @@ export function App() {
   if (!RULES.ok) notes.push(RULES.error);
   else if (!RULES.rules.validated) notes.push('Règle PI non validée : aucune case à viser.');
   if (map && !map.validated) notes.push('Carte non validée.');
+  if (identifyNote) notes.push(identifyNote);
   if (choosePlayer) notes.push('Clique sur ton personnage.');
   if (offMap.length) notes.push(`Hors carte : ${offMap.join(', ')}`);
   if (aims.some((a) => a.status === 'same')) notes.push('Déviation nulle : viser l’ennemi.');
@@ -125,6 +159,23 @@ export function App() {
           )}
         </main>
         <footer className="legend">
+          {map && (
+            <button
+              type="button"
+              className="btn legend__auto"
+              onClick={() => void onIdentify()}
+              disabled={identifying}
+              aria-busy={identifying}
+              aria-label="Identification automatique"
+              title="Identification automatique : cale la grille sur la fenêtre Dofus (détection des ronds à venir)"
+            >
+              <svg className="legend__auto-icon" width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
+                <circle cx="6" cy="6" r="4" />
+                <path d="M6 0v3M6 9v3M0 6h3M9 6h3" />
+              </svg>
+              <span className="legend__auto-label">Auto</span>
+            </button>
+          )}
           <span className="legend__notes" data-testid="legend" title={reminder}>
             {notes.join(' · ')}
           </span>

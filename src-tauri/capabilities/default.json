@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Fenêtre principale, liste explicite : ni core:default, ni shell, ni http, ni fs. allow-start-dragging pour la barre de titre (data-tauri-drag-region), allow-hide-main pour le bouton masquer (commande Rust : masque et met la WebView au repos), allow-close pour quitter.",
+  "description": "Fenêtre principale, liste explicite : ni core:default, ni shell, ni http, ni fs. allow-start-dragging pour la barre de titre (data-tauri-drag-region), allow-hide-main pour le bouton masquer (commande Rust : masque et met la WebView au repos), allow-close pour quitter, allow-capture-game pour l'identification automatique (capture ponctuelle de la fenêtre Dofus, invariant 1).",
   "windows": ["main"],
-  "permissions": ["core:window:allow-start-dragging", "allow-hide-main", "core:window:allow-close"]
+  "permissions": ["core:window:allow-start-dragging", "allow-hide-main", "allow-capture-game", "core:window:allow-close"]
 }

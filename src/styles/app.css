@@ -345,6 +345,15 @@ input {
     display: none;
   }
 
+  /* Identification automatique : icône seule (le libellé reste dans l'infobulle). */
+  .legend__auto-label {
+    display: none;
+  }
+
+  .legend .legend__auto {
+    padding: 0 var(--pt-space-1);
+  }
+
   .controls .btn--gold {
     padding: 0 var(--pt-space-1-5);
     letter-spacing: 0;
@@ -600,6 +609,24 @@ input {
   font-weight: 700;
   color: var(--pt-text-muted);
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Identification automatique, au début de la barre du bas (la ligne de contrôles est pleine). */
+.legend .legend__auto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pt-space-1);
+  height: var(--pt-legend-btn-h);
+  padding: 0 var(--pt-space-1-5);
+  font-size: var(--pt-font-size-sm);
+  flex-shrink: 0;
+}
+
+.legend__auto-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--pt-unit-stroke-w);
   flex-shrink: 0;
 }
 
