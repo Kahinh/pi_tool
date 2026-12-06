@@ -27,12 +27,25 @@ Le sol a la **même teinte** que les ronds ennemis : seule la saturation les sé
 
 | Capture | Alliés trouvés | Ennemis trouvés | Manqués |
 |---|---|---|---|
-| 1 | 7 | 7 | l'ennemi dont c'est le tour (anneau masqué par l'indicateur de tour) |
+| 1 | 7 / 11 | 7 / 8 | alliés 10, 12, 14, 16 (derrière le bloc central) ; ennemi 5 (son tour) |
 | 2 | les visibles | les visibles | alliés cachés derrière le bloc central |
 | 3 | 8 | 1 | l'allié sous la case de sélection |
 
 Avec un rapport de voisinage de 0,75, l'allié 1 de la capture 3 était pris pour un débordement : 0,6
 le garde, sans faux doublon sur les autres captures.
+
+Capture 1, vérité donnée par l'utilisateur (numéros de la frise) : alliés 1, 2, 3, 4, 6, 8, 10, 12, 14,
+16, 18 ; ennemis 5, 7, 9, 11, 13, 15, 17, 19. Les 14 entités détectées sont toutes dans la bonne équipe,
+aucune fausse détection.
+
+### Essai écarté : compenser l'occultation par les blocs
+
+Ne compter que la partie de l'anneau que le bloc devant la case ne cache pas (bloc central modélisé
+avec une hauteur de w/4, mesurée à l'œil sur la capture 1). Parts obtenues pour les quatre alliés
+cachés de la capture 1 : 39 %, 27 %, 20 % en bleu, et **27 % en rouge orangé** pour l'allié 14 (un
+renard orange : son propre corps couvre la partie visible). Un seuil assez bas pour les retrouver
+créerait un faux ennemi, donc une fausse case à viser : essai non retenu. Hauteur des autres blocs
+inconnue.
 
 ## Calage de session réutilisé
 
