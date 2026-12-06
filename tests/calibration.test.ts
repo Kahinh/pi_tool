@@ -47,7 +47,20 @@ function rng(seed: number) {
  * trous (comme la neige observée sur les captures de Dofus 3, docs/research/calage.md), décor bruité
  * par blocs au-delà. Couleurs arbitraires de test : le calage automatique n'en suppose aucune.
  */
+/** Tests qui dessinent une image entière : plusieurs secondes sur la CI Windows. */
+const SLOW = 30_000;
+
+const rendered = new Map<string, RgbaImage>();
+
+/** Rendus mis en cache : une image 1920 × 1080 coûte plusieurs secondes sur la CI Windows. */
 function render(width: number, height: number, cal: Calibration | null, seed = 1, block = 12): RgbaImage {
+  const key = JSON.stringify([width, height, cal, seed, block]);
+  let img = rendered.get(key);
+  if (!img) rendered.set(key, (img = draw(width, height, cal, seed, block)));
+  return img;
+}
+
+function draw(width: number, height: number, cal: Calibration | null, seed: number, block: number): RgbaImage {
   const rand = rng(seed);
   const data = new Uint8ClampedArray(width * height * 4);
   const blocks = new Map<number, [number, number, number]>();
@@ -82,7 +95,7 @@ describe('calage automatique (images de synthèse)', () => {
     ['1920×1080, arène décentrée', 1920, 1080, { x: 900, y: 420, w: 58, h: 29 }],
     ['800×600', 800, 600, { x: 410, y: 160, w: 22, h: 11 }],
   ];
-  it.each(cases)('%s : centre de chaque case retrouvé à moins d’un quart de case', (_, width, height, truth) => {
+  it.each(cases)('%s : centre de chaque case retrouvé à un douzième de case près', (_, width, height, truth) => {
     const fit = autoFit(render(width, height, truth), map);
     expect(fit).not.toBeNull();
     const { cal } = fit!;
@@ -94,13 +107,13 @@ describe('calage automatique (images de synthèse)', () => {
       expect(Math.abs(a.x - b.x)).toBeLessThan(truth.w / 12);
       expect(Math.abs(a.y - b.y)).toBeLessThan(truth.h / 6);
     }
-  });
+  }, SLOW);
   it.each([
     ['décor fin', 12],
     ['décor en grands aplats', 40],
   ])('sans arène (%s) : aucun calage plutôt qu’un faux', (_, block) => {
     expect(autoFit(render(1280, 720, null, 3, block), map)).toBeNull();
-  });
+  }, SLOW);
   it('image unie : aucun calage', () => {
     expect(autoFit({ width: 640, height: 360, data: new Uint8ClampedArray(640 * 360 * 4).fill(120) }, map)).toBeNull();
   });
