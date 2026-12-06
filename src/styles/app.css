@@ -506,6 +506,16 @@ input {
   fill: var(--pt-enemy);
 }
 
+/* Allié (détection) : bleu atténué, contour pointillé ; un clic gauche en fait le joueur. */
+.cell-ally {
+  fill: var(--pt-ally);
+  fill-opacity: var(--pt-ally-fill-opacity);
+  stroke: var(--pt-ally);
+  stroke-width: var(--pt-mark-stroke-w);
+  stroke-dasharray: var(--pt-target-ring-dash);
+  vector-effect: non-scaling-stroke;
+}
+
 /* Ennemi dont la case à viser n'existe pas : rouge atténué, contour pointillé. */
 .cell-enemy--no-aim {
   fill-opacity: 0.45;

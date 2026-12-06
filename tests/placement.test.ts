@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_PLACEMENT, enemyNumber, leftClick, rightClick, type Placement } from '../src/features/placement';
+import { sameCell } from '../src/features/grid';
+import { EMPTY_PLACEMENT, enemyNumber, fromDetection, leftClick, rightClick, type Placement } from '../src/features/placement';
 
 const A = { r: 0, c: 0 };
 const B = { r: 1, c: 2 };
@@ -39,7 +40,7 @@ describe('clic droit : les ennemis', () => {
     expect(rightClick(p, A, true)).toBe(p);
   });
   it('case non jouable : rien ne change', () => {
-    const start: Placement = { player: A, enemies: [B] };
+    const start: Placement = { player: A, allies: [], enemies: [B] };
     expect(rightClick(start, C, false)).toBe(start);
   });
   it('numérotation confirmée : 1 2 3 4, retirer le 3 → l’ancien 4 devient 3, le suivant prend 4', () => {
@@ -53,9 +54,46 @@ describe('clic droit : les ennemis', () => {
     expect(enemyNumber(p, E)).toBe(4);
   });
   it('aucune mutation', () => {
-    const start: Placement = Object.freeze({ player: A, enemies: Object.freeze([B]) as readonly { r: number; c: number }[] });
+    const start: Placement = Object.freeze({ player: A, allies: Object.freeze([]) as readonly { r: number; c: number }[], enemies: Object.freeze([B]) as readonly { r: number; c: number }[] });
     expect(() => rightClick(start, C, true)).not.toThrow();
     expect(() => leftClick(start, B, true)).not.toThrow();
     expect(start.enemies).toEqual([B]);
+  });
+});
+
+describe('alliés (détection) : choisir son personnage', () => {
+  const detected = fromDetection([A, B], [C, D]);
+  it('la détection pose alliés et ennemis, sans joueur', () => {
+    expect(detected.player).toBeNull();
+    expect(detected.allies).toEqual([A, B]);
+    expect(detected.enemies).toHaveLength(2);
+  });
+  it('clic gauche sur un allié : il devient le joueur', () => {
+    const p = leftClick(detected, B, true);
+    expect(p.player).toEqual(B);
+    expect(p.allies).toEqual([A]);
+  });
+  it('clic gauche sur un autre allié : changement de joueur, l’ancien redevient allié', () => {
+    const p = leftClick(leftClick(detected, B, true), A, true);
+    expect(p.player).toEqual(A);
+    expect(p.allies).toEqual([B]);
+  });
+  it('clic droit sur un allié : rien (clic de travers sans effet)', () => {
+    expect(rightClick(detected, A, true)).toBe(detected);
+  });
+  it('ennemis numérotés dans l’ordre de lecture de l’écran (haut → bas, gauche → droite)', () => {
+    // y écran = c + r, x écran = c − r.
+    const p = fromDetection([], [{ r: 3, c: 3 }, { r: 0, c: 1 }, { r: 1, c: 0 }, { r: 0, c: 0 }]);
+    expect(p.enemies).toEqual([{ r: 0, c: 0 }, { r: 1, c: 0 }, { r: 0, c: 1 }, { r: 3, c: 3 }]);
+  });
+  it('doublons et case à la fois alliée et ennemie : gardée une fois, ennemi prioritaire', () => {
+    const p = fromDetection([A, A, B], [B, C, C]);
+    expect(p.allies).toEqual([A]);
+    expect(p.enemies).toEqual([C, B]); // C (y = 1) avant B (y = 3)
+  });
+  it('case où rien ne peut se tenir (hors carte, trou, obstacle) : ignorée', () => {
+    const p = fromDetection([A, B], [C, D], (cell) => !sameCell(cell, B) && !sameCell(cell, D));
+    expect(p.allies).toEqual([A]);
+    expect(p.enemies).toEqual([C]);
   });
 });
