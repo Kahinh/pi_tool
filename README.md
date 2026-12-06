@@ -2,7 +2,7 @@
 
 Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte Harebourg** (Dofus) : on place son personnage et les ennemis sur la carte, on indique son % de PV, et l'outil montre pour chaque ennemi la case sur laquelle lancer le sort pour que la confusion (PI) le fasse tomber sur lui.
 
-> Outil non officiel, non affilié à Ankama. Il ne touche jamais au jeu : il ne lit ni l'écran ni la mémoire, et n'envoie ni clic ni touche. Tout se place à la main.
+> Outil non officiel, non affilié à Ankama. Il n'agit jamais sur le jeu : il ne lit pas la mémoire et n'envoie ni clic ni touche. Seule exception de lecture, le bouton « Auto » : une capture de la fenêtre Dofus, à la demande, analysée sur la machine et jamais enregistrée. Sinon, tout se place à la main.
 
 ## Utilisation
 
@@ -15,6 +15,7 @@ Petite fenêtre Windows **toujours au premier plan** pour le combat du **Comte H
 - Survol : la case survolée s’éclaire et ses coordonnées s’affichent en bas à droite (pour comparer avec Pifus).
 - **Molette** sur la carte : zoom avant / arrière centré sur le curseur ; dézoomer à fond revient à la carte entière.
 - **Clic gauche maintenu + glisser** : déplace la carte une fois zoomé (un clic simple place toujours ma position, au relâchement).
+- **Auto** (en bas à gauche, en cours de développement) : capture la fenêtre Dofus. Le premier appui de la session cale tout seul la grille de l'outil sur celle du jeu (quelques secondes) ; les suivants sont immédiats. La détection des ronds bleus et rouges arrive ensuite ; un seul allié = moi, plusieurs = clic gauche sur le mien. Dans le navigateur (développement), « Auto » demande une image.
 - **Reset** : vide la carte (garde les PV et le zoom).
 - **Mémo** (barre de titre, onglet Combat) : rappel de la mécanique des PI d'après le schéma de Kagu — taper à gauche, à droite ou derrière soi selon ses PV, la direction du moment en jaune (PV + CàC), et le délock du boss (T2, T4…). Fermer : ×, Échap ou « Mémo ».
 - **Ctrl+Alt+H** (modifiable) : afficher / masquer la fenêtre ; elle garde sa position, sa taille et son contenu. Icône de la zone de notification : clic = afficher / masquer ; menu Afficher, Raccourci (Ctrl+Alt+H, Ctrl+Shift+H, Alt+H, F8, F9, F10), « Ne pas prendre le focus du jeu », « Mise à jour automatique au lancement », « Rechercher une mise à jour », Quitter. Ces choix sont mémorisés.

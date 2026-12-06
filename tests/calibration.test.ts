@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import harebourg from '../resources/maps/harebourg.json';
+import { isDarkTile, parseArenaMap, tileKind } from '../src/features/map';
+import { autoFit, cellToImage, imageToCell, imageToMap, type Calibration, type RgbaImage } from '../src/features/calibration';
+
+const mapResult = parseArenaMap(harebourg);
+if (!mapResult.ok) throw new Error(mapResult.error);
+const map = mapResult.map;
+
+const CAL: Calibration = { x: 640, y: 120, w: 40, h: 20 };
+
+describe('projection case ↔ image', () => {
+  it('aller-retour sur toutes les cases de la carte', () => {
+    for (const cell of map.cells) expect(imageToCell(CAL, cellToImage(CAL, cell))).toEqual(cell);
+  });
+  it('case (0, 0) au point (x, y) ; (0, 1) une demi-case à droite et en bas', () => {
+    expect(cellToImage(CAL, { r: 0, c: 0 })).toEqual({ x: 640, y: 120 });
+    expect(cellToImage(CAL, { r: 0, c: 1 })).toEqual({ x: 660, y: 130 });
+    expect(imageToMap(CAL, { x: 660, y: 130 })).toEqual({ r: 0, c: 1 });
+  });
+});
+
+/** Générateur pseudo-aléatoire reproductible. */
+function rng(seed: number) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+}
+
+/**
+ * Image de synthèse : décor bruité par blocs, sol en damier bruité, obstacles en relief. Couleurs
+ * arbitraires de test (ce ne sont pas celles du jeu : le calage automatique n'en suppose aucune).
+ */
+function render(width: number, height: number, cal: Calibration | null, seed = 1, block = 12): RgbaImage {
+  const rand = rng(seed);
+  const data = new Uint8ClampedArray(width * height * 4);
+  const blocks = new Map<number, [number, number, number]>();
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const cell = cal ? imageToCell(cal, { x, y }) : null;
+      const kind = cell ? tileKind(map, cell) : null;
+      let col: [number, number, number];
+      if (kind === 'floor') col = isDarkTile(cell!) ? [112, 98, 80] : [124, 110, 90];
+      else if (kind === 'obstacle') col = [80, 80, 86];
+      else {
+        const b = Math.floor(x / block) * 10007 + Math.floor(y / block);
+        if (!blocks.has(b)) blocks.set(b, [40 + rand() * 90, 60 + rand() * 80, 30 + rand() * 60]);
+        col = blocks.get(b)!;
+      }
+      const i = (y * width + x) * 4;
+      const n = (rand() - 0.5) * 30;
+      data[i] = col[0] + n;
+      data[i + 1] = col[1] + n;
+      data[i + 2] = col[2] + n;
+      data[i + 3] = 255;
+    }
+  }
+  return { width, height, data };
+}
+
+describe('calage automatique (images de synthèse)', () => {
+  const cases: [string, number, number, Calibration][] = [
+    // Arène entière dans l'image : u de −4,5 à 8,5 cases, v de −10 à 3.
+    ['1280×720', 1280, 720, { x: 560, y: 230, w: 36, h: 18 }],
+    ['1920×1080, arène décentrée', 1920, 1080, { x: 900, y: 420, w: 58, h: 29 }],
+    ['800×600', 800, 600, { x: 410, y: 160, w: 22, h: 11 }],
+  ];
+  it.each(cases)('%s : centre de chaque case retrouvé à moins d’un quart de case', (_, width, height, truth) => {
+    const fit = autoFit(render(width, height, truth), map);
+    expect(fit).not.toBeNull();
+    const { cal } = fit!;
+    expect(Math.abs(cal.w / truth.w - 1)).toBeLessThan(0.03);
+    for (const cell of map.cells) {
+      const a = cellToImage(cal, cell);
+      const b = cellToImage(truth, cell);
+      expect(Math.abs(a.x - b.x)).toBeLessThan(truth.w / 4);
+      expect(Math.abs(a.y - b.y)).toBeLessThan(truth.h / 4);
+    }
+  });
+  it.each([
+    ['décor fin', 12],
+    ['décor en grands aplats', 40],
+  ])('sans arène (%s) : aucun calage plutôt qu’un faux', (_, block) => {
+    expect(autoFit(render(1280, 720, null, 3, block), map)).toBeNull();
+  });
+  it('image unie : aucun calage', () => {
+    expect(autoFit({ width: 640, height: 360, data: new Uint8ClampedArray(640 * 360 * 4).fill(120) }, map)).toBeNull();
+  });
+  it('image trop petite : rien', () => {
+    expect(autoFit({ width: 10, height: 10, data: new Uint8ClampedArray(400) }, map)).toBeNull();
+  });
+});

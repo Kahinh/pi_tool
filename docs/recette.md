@@ -58,3 +58,19 @@ Contrôles manuels sur l'application **installée** (Windows réel, Dofus ouvert
 - [ ] Application installée, hors ligne : la police Nunito s'affiche (titre « pi_tool » arrondi et cerné, boutons en majuscules), pas de repli sur Segoe UI.
 - [ ] Fenêtre devant Dofus, à 100 % et 150 % de mise à l'échelle Windows : texte du bouton doré « Reset » lisible ; repères des tranches alignés sur le curseur du slider de PV.
 - [ ] Mémo ouvert à la taille minimale (280 × 220) : le menu défile à la molette jusqu'au pied (« Délock du boss »).
+
+## Identification automatique (branche `feature/detection`)
+
+Code de capture `cfg(windows)` : jamais exécuté avant cette recette (vérifié seulement par compilation pour la cible Windows). La capture copie les pixels de l'écran là où se trouve la fenêtre Dofus (aucun message envoyé au jeu) ; la fenêtre pi_tool est exclue des captures.
+
+- [ ] Dofus ouvert en fenêtré, combat contre le Comte : bouton « Auto » (barre du bas) → « Grille calée (L×H) ». Noter le temps du premier appui (calage) et des suivants (quasi instantanés attendus). pi_tool reste réactive pendant le calage.
+- [ ] pi_tool posée par-dessus le jeu : n'empêche pas le calage (exclusion des captures, Windows 10 2004+). Une capture Win+Maj+S ne montre pas pi_tool (effet de bord attendu, à noter).
+- [ ] Une autre fenêtre (navigateur, Discord) devant une partie de Dofus : calage raté ou refusé (attendu, la capture lit l'écran).
+- [ ] Plein écran fenêtré : même résultat. Dofus réduit : « Fenêtre Dofus introuvable ». Capture noire : message « Capture noire ».
+- [ ] « Auto » en ville ou hors combat : « Arène introuvable », jamais « Grille calée ».
+- [ ] Deux comptes Dofus ouverts : c'est la fenêtre de jeu utilisée en dernier qui est capturée. Lanceur Ankama ouvert : ignoré.
+- [ ] Dofus lancé en administrateur : noter le comportement.
+- [ ] Redimensionner la fenêtre Dofus puis « Auto » : nouveau calage (taille différente dans le message).
+- [ ] Quitter puis relancer pi_tool : le premier « Auto » refait le calage (rien n'est gardé sur disque).
+- [ ] Mise à l'échelle Windows 125 % / 150 % : calage toujours trouvé.
+- [ ] Calage juste : à vérifier avec le mode debug (quadrillage superposé au jeu), à venir.
