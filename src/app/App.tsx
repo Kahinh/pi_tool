@@ -5,11 +5,12 @@ import { MapView } from '../components/MapView';
 import { Memo } from '../components/Memo';
 import { Practice } from '../components/Practice';
 import { TitleBar, type Mode } from '../components/TitleBar';
-import { sameSize, type Calibration, type Size } from '../features/calibration';
+import { sameSize, stillFits, type Calibration, type Size } from '../features/calibration';
+import { detectRings } from '../features/detection';
 import type { Cell } from '../features/grid';
 import { isFloor, tileKind, type ArenaMap } from '../features/map';
 import { aimCells, deviationLabel, totalQuarterTurns } from '../features/pi';
-import { EMPTY_PLACEMENT, leftClick, rightClick, type Placement } from '../features/placement';
+import { EMPTY_PLACEMENT, fromDetection, leftClick, rightClick, type Placement } from '../features/placement';
 import { captureGame } from '../lib/tauri/capture';
 import { calibrate } from './calibrate';
 import { MAP, RULES } from './data';
@@ -77,8 +78,8 @@ export function App() {
     setMelee(0);
   }, []);
   // Identification automatique. La première d'une session cale la grille du jeu (calage gardé en
-  // mémoire pour cette taille de fenêtre, oublié en quittant) ; les suivantes le réutilisent.
-  const sessionRef = useRef<{ size: Size; cal: Calibration } | null>(null);
+  // mémoire, oublié en quittant) ; les suivantes le réutilisent tant qu'il colle à la capture.
+  const sessionRef = useRef<{ size: Size; cal: Calibration; score: number } | null>(null);
   const [identifying, setIdentifying] = useState(false);
   const [identifyNote, setIdentifyNote] = useState<string | null>(null);
   const onIdentify = useCallback(async () => {
@@ -88,7 +89,10 @@ export function App() {
     try {
       const img = await captureGame();
       const size = { width: img.width, height: img.height };
-      if (!sessionRef.current || !sameSize(sessionRef.current.size, size)) {
+      // Calage de la session : réutilisé s'il colle encore à cette capture (même taille, même salle,
+      // même zoom de caméra), sinon refait.
+      let session = sessionRef.current;
+      if (!session || !sameSize(session.size, size) || !stillFits(img, map, session.cal, session.score)) {
         setIdentifyNote('Calage de la grille…');
         const fit = await calibrate(img, map);
         if (!fit) {
@@ -96,10 +100,16 @@ export function App() {
           setIdentifyNote('Arène introuvable sur la capture (combat contre le Comte affiché ?).');
           return;
         }
-        sessionRef.current = { size, cal: fit.cal };
+        session = sessionRef.current = { size, cal: fit.cal, score: fit.score };
       }
-      // Détection des ronds bleus / rouges : à régler sur des captures réelles (à venir).
-      setIdentifyNote(`Grille calée (${size.width}×${size.height}). Ronds : détection à venir.`);
+      // Ronds d'équipe : bleu = alliés, rouge orangé = ennemis. Remplace le placement en cours.
+      const dets = detectRings(img, session.cal, map);
+      const allies = dets.filter((d) => d.team === 'ally').map((d) => d.cell);
+      const enemies = dets.filter((d) => d.team === 'enemy').map((d) => d.cell);
+      setPlacement(fromDetection(allies, enemies, (cell) => isFloor(map, cell)));
+      setIdentifyNote(
+        dets.length ? `${allies.length} allié(s), ${enemies.length} ennemi(s) détectés.` : 'Aucun rond d’équipe détecté.',
+      );
     } catch (e) {
       setIdentifyNote(e instanceof Error ? e.message : String(e));
     } finally {
@@ -167,7 +177,7 @@ export function App() {
               disabled={identifying}
               aria-busy={identifying}
               aria-label="Identification automatique"
-              title="Identification automatique : cale la grille sur la fenêtre Dofus (détection des ronds à venir)"
+              title="Identification automatique : alliés (ronds bleus) et ennemis (ronds rouges) lus sur la fenêtre Dofus"
             >
               <svg className="legend__auto-icon" width="10" height="10" viewBox="0 0 12 12" aria-hidden="true">
                 <circle cx="6" cy="6" r="4" />
