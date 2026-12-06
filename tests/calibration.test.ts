@@ -20,6 +20,12 @@ describe('projection case ↔ image', () => {
   });
 });
 
+/** Case hors carte à au plus deux cases (r, c) d'une case de la carte : bande claire. */
+function nearArena(cell: { r: number; c: number }): boolean {
+  for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) if (tileKind(map, { r: cell.r + dr, c: cell.c + dc })) return true;
+  return false;
+}
+
 /** Générateur pseudo-aléatoire reproductible. */
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -27,8 +33,9 @@ function rng(seed: number) {
 }
 
 /**
- * Image de synthèse : décor bruité par blocs, sol en damier bruité, obstacles en relief. Couleurs
- * arbitraires de test (ce ne sont pas celles du jeu : le calage automatique n'en suppose aucune).
+ * Image de synthèse : sol en damier bruité, obstacles, bande claire autour de l'arène et dans les
+ * trous (comme la neige observée sur les captures de Dofus 3, docs/research/calage.md), décor bruité
+ * par blocs au-delà. Couleurs arbitraires de test : le calage automatique n'en suppose aucune.
  */
 function render(width: number, height: number, cal: Calibration | null, seed = 1, block = 12): RgbaImage {
   const rand = rng(seed);
@@ -41,6 +48,7 @@ function render(width: number, height: number, cal: Calibration | null, seed = 1
       let col: [number, number, number];
       if (kind === 'floor') col = isDarkTile(cell!) ? [112, 98, 80] : [124, 110, 90];
       else if (kind === 'obstacle') col = [80, 80, 86];
+      else if (cell && nearArena(cell)) col = [222, 226, 232];
       else {
         const b = Math.floor(x / block) * 10007 + Math.floor(y / block);
         if (!blocks.has(b)) blocks.set(b, [40 + rand() * 90, 60 + rand() * 80, 30 + rand() * 60]);
