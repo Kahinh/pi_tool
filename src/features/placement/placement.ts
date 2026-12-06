@@ -1,14 +1,55 @@
-// Placement manuel (issue H3 #26) : un joueur, des ennemis numérotés par ordre de pose.
-// Le numéro d'un ennemi = sa position dans la liste + 1 : en retirer un fait descendre ceux
-// d'après, et un nouvel ennemi prend le dernier numéro + 1. Fonctions pures, sans mutation.
-import { sameCell, type Cell } from '../grid';
+// Placement (issue H3 #26) : un joueur, des alliés (posés par la détection), des ennemis numérotés
+// par ordre de pose. Le numéro d'un ennemi = sa position dans la liste + 1 : en retirer un fait
+// descendre ceux d'après, et un nouvel ennemi prend le dernier numéro + 1. La détection ne sait pas
+// quel allié est le joueur : s'il n'y en a qu'un, c'est lui ; sinon l'utilisateur le désigne
+// (clic gauche sur un allié).
+// Fonctions pures, sans mutation.
+import { cellKey, sameCell, type Cell } from '../grid';
 
 export interface Placement {
   readonly player: Cell | null;
+  /** Autres personnages de mon équipe (détection) : ni joueur, ni cible. */
+  readonly allies: readonly Cell[];
   readonly enemies: readonly Cell[];
 }
 
-export const EMPTY_PLACEMENT: Placement = { player: null, enemies: [] };
+export const EMPTY_PLACEMENT: Placement = { player: null, allies: [], enemies: [] };
+
+const isAlly = (p: Placement, cell: Cell): boolean => p.allies.some((a) => sameCell(a, cell));
+
+/** Ordre de lecture de l'écran : de haut en bas (c + r), puis de gauche à droite (c − r). */
+const screenOrder = (a: Cell, b: Cell): number => a.c + a.r - (b.c + b.r) || a.c - a.r - (b.c - b.r);
+
+function unique(cells: readonly Cell[], taken: Set<string>, placeable: (cell: Cell) => boolean): Cell[] {
+  const out: Cell[] = [];
+  for (const cell of cells) {
+    const k = cellKey(cell);
+    if (taken.has(k) || !placeable(cell)) continue;
+    taken.add(k);
+    out.push(cell);
+  }
+  return out;
+}
+
+/**
+ * Placement issu d'une détection : tous les alliés, tous les ennemis (numérotés dans l'ordre de
+ * lecture de l'écran). Un seul allié : il est le joueur ; plusieurs : aucun joueur tant que
+ * l'utilisateur ne l'a pas désigné. Doublons retirés ;
+ * une case vue dans les deux équipes reste ennemie ; une case où rien ne peut se tenir
+ * (`placeable` faux : hors carte, trou, obstacle) est ignorée.
+ */
+export function fromDetection(
+  allies: readonly Cell[],
+  enemies: readonly Cell[],
+  placeable: (cell: Cell) => boolean = () => true,
+): Placement {
+  const taken = new Set<string>();
+  const e = unique([...enemies].sort(screenOrder), taken, placeable);
+  const a = unique([...allies].sort(screenOrder), taken, placeable);
+  // Un seul allié : c'est forcément le joueur. Plusieurs : l'utilisateur le désigne.
+  if (a.length === 1) return { player: a[0]!, allies: [], enemies: e };
+  return { player: null, allies: a, enemies: e };
+}
 
 const isPlayer = (p: Placement, cell: Cell): boolean => p.player !== null && sameCell(p.player, cell);
 const withoutEnemy = (p: Placement, cell: Cell): readonly Cell[] => p.enemies.filter((e) => !sameCell(e, cell));
@@ -18,21 +59,26 @@ export const enemyNumber = (p: Placement, cell: Cell): number => p.enemies.findI
 
 /**
  * Clic gauche : la case devient le joueur (l'ancienne case du joueur est libérée) ; clic sur le
- * joueur = le retirer. Clic gauche sur un ennemi : rien (un clic de travers ne doit pas effacer
- * un ennemi ni renuméroter les autres). `placeable` faux : rien ne change.
+ * joueur = le retirer. Clic gauche sur un allié : il devient le joueur, l'ancien joueur redevient
+ * allié (changer d'avis sans rien perdre). Clic gauche sur un ennemi : rien (un clic de travers ne
+ * doit pas effacer un ennemi ni renuméroter les autres). `placeable` faux : rien ne change.
  */
 export function leftClick(p: Placement, cell: Cell, placeable: boolean): Placement {
   if (!placeable || enemyNumber(p, cell) > 0) return p;
   if (isPlayer(p, cell)) return { ...p, player: null };
+  if (isAlly(p, cell)) {
+    const others = p.allies.filter((a) => !sameCell(a, cell));
+    return { ...p, player: cell, allies: p.player ? [...others, p.player] : others };
+  }
   return { ...p, player: cell };
 }
 
 /**
  * Clic droit : ajoute un ennemi (numéro suivant) ; clic sur un ennemi = le retirer. Clic droit
- * sur le joueur : rien (le joueur ne disparaît pas par erreur). `placeable` faux : rien.
+ * sur le joueur ou un allié : rien (le joueur ne disparaît pas par erreur). `placeable` faux : rien.
  */
 export function rightClick(p: Placement, cell: Cell, placeable: boolean): Placement {
-  if (!placeable || isPlayer(p, cell)) return p;
+  if (!placeable || isPlayer(p, cell) || isAlly(p, cell)) return p;
   if (enemyNumber(p, cell) > 0) return { ...p, enemies: withoutEnemy(p, cell) };
   return { ...p, enemies: [...p.enemies, cell] };
 }

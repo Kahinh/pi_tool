@@ -14,7 +14,7 @@ Lire d'abord les invariants de `CLAUDE.md`.
 - Le Rust ne gère que la fenêtre, le raccourci global et la zone de notification. Aucune logique métier (elle est en TypeScript pur).
 - La fenêtre principale est masquée, jamais détruite (l'état de la page reste en mémoire) ; la fermer quitte l'application.
 - Commandes : toute nouvelle commande s'ajoute à `invoke_handler` (`lib.rs`) ET à `build.rs` (`AppManifest::commands`), puis à `capabilities/default.json` (description à jour).
-- Pas de `shell`, `http`, `opener`, ni d'exécution de programme. Aucune interaction avec le jeu : un raccourci global est observé, jamais envoyé.
+- Pas de `shell`, `http`, `opener`, ni d'exécution de programme. Aucune action sur le jeu : un raccourci global est observé, jamais envoyé ; seule lecture admise, la capture ponctuelle de la fenêtre Dofus déclenchée par l'utilisateur (invariant 1 de CLAUDE.md).
 
 ## Vérification
 

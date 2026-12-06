@@ -40,7 +40,7 @@ describe('mémo PI (#38)', () => {
     const enemy = { r: 19, c: 19 };
     const screen = (hp: number) => {
       const q = totalQuarterTurns(rules, hp, 0)!;
-      const a = aimCells(m.map, { player, enemies: [enemy] }, q)[0]!;
+      const a = aimCells(m.map, { player, allies: [], enemies: [enemy] }, q)[0]!;
       const p = cellCenter(player, tile);
       const t = cellCenter(a.aim, tile);
       return { dx: Math.sign(t.x - p.x), dy: Math.sign(t.y - p.y) };

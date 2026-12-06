@@ -1,6 +1,7 @@
 // Mémo de la mécanique des PI (#38), au format du schéma de Kagu : où taper selon ses PV.
-// Tranches lues dans la règle (memoBranches) ; la branche de la déviation courante est surlignée.
-import { useEffect } from 'preact/hooks';
+// Tranches lues dans la règle (memoBranches). La branche survolée à la souris (schéma ou liste)
+// passe en jaune ; sans survol, aucune.
+import { useEffect, useState } from 'preact/hooks';
 import { memo } from '../lib/memo';
 import { memoBranches, memoDirection, type MemoDirection, type PiRules } from '../features/pi';
 
@@ -24,6 +25,12 @@ const ARMS: Record<
   right: { x1: P.x + 12, y1: P.y, x2: 260, y2: P.y, cross: { x: 266, y: P.y }, caption: 'à droite', label: 'À droite' },
   behind: { x1: P.x, y1: P.y + 12, x2: P.x, y2: 140, cross: { x: P.x, y: 148 }, caption: 'derrière toi', label: 'Derrière toi' },
 };
+/** Zones de survol de chaque branche (unités du viewBox), sans chevauchement. */
+const ZONES: Record<MemoDirection, { x: number; y: number; width: number; height: number }> = {
+  left: { x: 0, y: 34, width: P.x - 14, height: 72 },
+  right: { x: P.x + 14, y: 34, width: 300 - P.x - 14, height: 72 },
+  behind: { x: P.x - 60, y: P.y + 16, width: 180, height: 175 - P.y - 16 },
+};
 const LINE = 14;
 
 const Cross = ({ x, y, on }: { x: number; y: number; on: boolean }) => (
@@ -40,7 +47,8 @@ export const Memo = memo(function Memo({ rules, hp, melee, quarterTurns, onClose
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const active = rules ? memoDirection(quarterTurns) : null;
+  const [hovered, setHovered] = useState<MemoDirection | null>(null);
+  const active = hovered;
   const branches = rules ? memoBranches(rules) : [];
   const state = `${hp} % PV${melee ? ` + ${melee} CàC` : ''}`;
 
@@ -57,7 +65,13 @@ export const Memo = memo(function Memo({ rules, hp, melee, quarterTurns, onClose
       {rules && (
         <ul className="memo__list">
           {branches.map(({ direction, ranges }) => (
-            <li key={direction} className={direction === active ? 'memo__row memo__row--on' : 'memo__row'} data-memo-row={direction}>
+            <li
+              key={direction}
+              className={direction === active ? 'memo__row memo__row--on' : 'memo__row'}
+              data-memo-row={direction}
+              onPointerEnter={() => setHovered(direction)}
+              onPointerLeave={() => setHovered(null)}
+            >
               <span className="memo__row-label">{ARMS[direction].label}</span>
               <span className="memo__row-ranges">{ranges.map((r) => `${r.min}–${r.max} %`).join(' · ')}</span>
             </li>
@@ -79,7 +93,14 @@ export const Memo = memo(function Memo({ rules, hp, melee, quarterTurns, onClose
             const tx = side ? (a.x1 + a.x2) / 2 : P.x + 16;
             const ty = side ? P.y - 12 - (ranges.length - 1) * LINE : 128;
             return (
-              <g key={direction} data-memo-branch={direction} data-active={on || undefined}>
+              <g
+                key={direction}
+                data-memo-branch={direction}
+                data-active={on || undefined}
+                onPointerEnter={() => setHovered(direction)}
+                onPointerLeave={() => setHovered(null)}
+              >
+                <rect {...ZONES[direction]} className="memo__zone" />
                 <line x1={a.x1} y1={a.y1} x2={a.x2} y2={a.y2} className={on ? 'memo__arm memo__arm--on' : 'memo__arm'} />
                 <Cross x={a.cross.x} y={a.cross.y} on={on} />
                 {ranges.map((r, i) => (
@@ -88,7 +109,7 @@ export const Memo = memo(function Memo({ rules, hp, melee, quarterTurns, onClose
                     x={tx}
                     y={ty + i * LINE}
                     text-anchor={side ? 'middle' : 'start'}
-                    className={on && hp >= r.min && hp <= r.max ? 'memo__range memo__range--on' : 'memo__range'}
+                    className={on ? 'memo__range memo__range--on' : 'memo__range'}
                   >
                     {r.max} – {r.min} %
                   </text>
@@ -112,7 +133,7 @@ export const Memo = memo(function Memo({ rules, hp, melee, quarterTurns, onClose
       ) : (
         <p className="memo__error">Règle PI indisponible ou non validée : mémo désactivé.</p>
       )}
-      {rules && !active && <p className="memo__note">Déviation nulle : viser l’ennemi.</p>}
+      {rules && memoDirection(quarterTurns) === null && <p className="memo__note">Déviation nulle : viser l’ennemi.</p>}
       <div className="memo__foot" title="D'après le schéma « Mécanique des PI » de Kagu">
         <span>
           <b>Délock du boss</b> : T2, T4, T6…

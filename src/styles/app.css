@@ -345,6 +345,15 @@ input {
     display: none;
   }
 
+  /* Identification automatique : icône seule (le libellé reste dans l'infobulle). */
+  .legend__auto-label {
+    display: none;
+  }
+
+  .legend .legend__auto {
+    padding: 0 var(--pt-space-1);
+  }
+
   .controls .btn--gold {
     padding: 0 var(--pt-space-1-5);
     letter-spacing: 0;
@@ -506,6 +515,16 @@ input {
   fill: var(--pt-enemy);
 }
 
+/* Allié (détection) : bleu atténué, contour pointillé ; un clic gauche en fait le joueur. */
+.cell-ally {
+  fill: var(--pt-ally);
+  fill-opacity: var(--pt-ally-fill-opacity);
+  stroke: var(--pt-ally);
+  stroke-width: var(--pt-mark-stroke-w);
+  stroke-dasharray: var(--pt-target-ring-dash);
+  vector-effect: non-scaling-stroke;
+}
+
 /* Ennemi dont la case à viser n'existe pas : rouge atténué, contour pointillé. */
 .cell-enemy--no-aim {
   fill-opacity: 0.45;
@@ -590,6 +609,24 @@ input {
   font-weight: 700;
   color: var(--pt-text-muted);
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Identification automatique, au début de la barre du bas (la ligne de contrôles est pleine). */
+.legend .legend__auto {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pt-space-1);
+  height: var(--pt-legend-btn-h);
+  padding: 0 var(--pt-space-1-5);
+  font-size: var(--pt-font-size-sm);
+  flex-shrink: 0;
+}
+
+.legend__auto-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--pt-unit-stroke-w);
   flex-shrink: 0;
 }
 
@@ -740,6 +777,13 @@ input {
 .memo__link {
   stroke: var(--pt-text-muted);
   stroke-dasharray: var(--pt-memo-link-dash);
+}
+
+/* Zone de survol d'une branche : invisible, capte la souris. */
+.memo__zone {
+  fill: transparent;
+  pointer-events: all;
+  cursor: default;
 }
 
 .memo__arm {

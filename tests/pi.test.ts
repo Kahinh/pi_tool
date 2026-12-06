@@ -4,7 +4,7 @@ import piRules from '../resources/pi_rules.json';
 import { rotateAround } from '../src/features/grid';
 import { parseArenaMap } from '../src/features/map';
 import { aimCells, bracketFor, deviationLabel, parseHpPercent, parsePiRules, totalQuarterTurns } from '../src/features/pi';
-import { EMPTY_PLACEMENT, rightClick, leftClick } from '../src/features/placement';
+import { EMPTY_PLACEMENT, fromDetection, rightClick, leftClick } from '../src/features/placement';
 
 const rulesResult = parsePiRules(piRules);
 if (!rulesResult.ok) throw new Error(rulesResult.error);
@@ -105,6 +105,20 @@ describe('cases à viser', () => {
     p = rightClick(p, { r: -2, c: 0 }, true);
     expect(aimCells(map, p, 2).map((a) => a.status)).toEqual(['occupied', 'occupied']);
     expect(aimCells(map, p, 0).map((a) => a.status)).toEqual(['same', 'same']);
+  });
+
+  it('case occupée par un allié → occupied', () => {
+    let p = fromDetection([P, { r: -2, c: -1 }], [{ r: 2, c: 1 }]);
+    p = leftClick(p, P, true);
+    expect(aimCells(map, p, 2)[0]).toMatchObject({ aim: { r: -2, c: -1 }, status: 'occupied' });
+  });
+
+  it('plusieurs alliés détectés, joueur pas encore choisi : aucune case à viser', () => {
+    expect(aimCells(map, fromDetection([P, { r: -3, c: 2 }], [{ r: 2, c: 1 }]), 2)).toEqual([]);
+  });
+
+  it('un seul allié détecté : il est le joueur, cases à viser aussitôt', () => {
+    expect(aimCells(map, fromDetection([P], [{ r: 2, c: 1 }]), 2)).toHaveLength(1);
   });
 });
 

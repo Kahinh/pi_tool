@@ -1,11 +1,13 @@
 //! pi_tool — point d'entrée Tauri.
 //!
 //! Le Rust ne gère que la fenêtre (toujours au premier plan, position mémorisée), le raccourci
-//! global, la zone de notification, la mise à jour automatique (`updater.rs`, seule sortie réseau)
-//! et trois réglages (`settings.rs`). Toute la logique (grille,
-//! placement, PI, entraînement) est en TypeScript pur (`src/features/`). Aucune interaction avec
+//! global, la zone de notification, la mise à jour automatique (`updater.rs`, seule sortie réseau),
+//! la capture ponctuelle de la fenêtre Dofus (`capture.rs`, à la demande) et trois réglages
+//! (`settings.rs`). Toute la logique (grille,
+//! placement, PI, entraînement) est en TypeScript pur (`src/features/`). Aucune action sur
 //! le jeu : le raccourci est observé, jamais envoyé.
 
+mod capture;
 mod main_window;
 mod settings;
 mod tray;
@@ -90,6 +92,13 @@ pub fn run() {
             }
             let current_auto_update = current.auto_update;
             app.manage(settings::State(Mutex::new(current)));
+            // Exclue des captures d'écran (Windows : WDA_EXCLUDEFROMCAPTURE) : posée par-dessus le jeu,
+            // elle n'apparaît pas dans la capture de l'identification automatique (capture.rs).
+            if let Some(w) = app.get_webview_window(MAIN_LABEL) {
+                if let Err(e) = w.set_content_protected(true) {
+                    eprintln!("Exclusion des captures impossible : {e}");
+                }
+            }
             // Fenêtre créée invisible (tauri.conf.json) : affichée une fois position et focus réglés.
             main_window::show(handle);
             // Recherche de mise à jour au lancement, en tâche de fond (jamais en développement :
@@ -99,7 +108,7 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![main_window::hide_main])
+        .invoke_handler(tauri::generate_handler![main_window::hide_main, capture::capture_game])
         .build(tauri::generate_context!())
         .expect("échec du démarrage de pi_tool")
         .run(|_app, event| {

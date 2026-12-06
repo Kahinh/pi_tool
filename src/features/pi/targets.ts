@@ -9,7 +9,7 @@ export type AimStatus =
   | 'ok'
   /** Case hors de l'arène, dans un trou ou sur un obstacle : impossible. */
   | 'off-map'
-  /** Case jouable mais occupée par le joueur ou un autre ennemi. */
+  /** Case jouable mais occupée par le joueur, un allié ou un autre ennemi. */
   | 'occupied'
   /** Déviation nulle (tour complet) : viser l'ennemi lui-même. */
   | 'same';
@@ -23,14 +23,15 @@ export interface Aim {
 }
 
 export function aimCells(map: ArenaMap, placement: Placement, quarterTurns: number): Aim[] {
-  const { player, enemies } = placement;
+  const { player, allies, enemies } = placement;
   if (!player) return [];
   return enemies.map((enemy, i) => {
     const aim = rotateAround(enemy, player, quarterTurns);
     let status: AimStatus = 'ok';
     if (sameCell(aim, enemy)) status = 'same';
     else if (!isFloor(map, aim)) status = 'off-map';
-    else if (sameCell(aim, player) || enemies.some((e) => sameCell(e, aim))) status = 'occupied';
+    else if (sameCell(aim, player) || enemies.some((e) => sameCell(e, aim)) || allies.some((a) => sameCell(a, aim)))
+      status = 'occupied';
     return { n: i + 1, enemy, aim, status };
   });
 }

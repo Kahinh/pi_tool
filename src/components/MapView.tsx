@@ -144,12 +144,17 @@ interface MarksProps {
   feedback: { cell: Cell; ok: boolean } | null;
 }
 
-/** Cases colorées : cibles, ennemis, joueur, cibles occupées, retour Practice. */
+/** Cases colorées : cibles, alliés, ennemis, joueur, cibles occupées, retour Practice. */
 const Marks = memo(function Marks({ map, placement, aims, feedback }: MarksProps) {
   const offMapEnemies = new Set(aims.filter((a) => a.status === 'off-map').map((a) => a.n));
   return (
     <>
       {aims.map((a) => a.status === 'ok' && <g key={`aim-${a.n}`} data-aim={a.n}>{diamond(map, a.aim, 'cell-target')}</g>)}
+      {placement.allies.map((cell) => (
+        <g key={`ally-${cellKey(cell)}`} data-ally>
+          {diamond(map, cell, 'cell-ally')}
+        </g>
+      ))}
       {placement.enemies.map((cell, i) => (
         <g key={`enemy-${cellKey(cell)}`} data-enemy={i + 1}>
           {diamond(map, cell, offMapEnemies.has(i + 1) ? 'cell-enemy cell-enemy--no-aim' : 'cell-enemy')}
