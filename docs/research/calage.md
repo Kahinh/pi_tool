@@ -40,7 +40,36 @@ La salle de Klime est refusée. Ce sont 3 captures d'une même résolution, pris
 installation de jeu : à revoir avec d'autres tailles de fenêtre, la mise à l'échelle Windows et
 d'autres qualités graphiques.
 
-## Observations utiles pour la détection des ronds (à venir)
+## Affinage sur le damier (audit du 2026-12-06)
+
+Le bord de l'arène place la grille à quelques pixels près (±2,5 px selon la capture), assez pour
+faire basculer une détection de rond. Étape finale ajoutée (`src/features/calibration/tiles.ts`) : les
+cases jouables alternent claire / sombre selon la parité de (r, c), dans le jeu comme dans la carte
+Pifus ; on maximise la séparation des luminosités entre les deux familles, dans une fenêtre d'un
+huitième de case et de 3 % en taille. Points lus : suite de Halton sur toute la case, différente
+d'une case à l'autre (des points fixes au cœur des cases laissaient la mesure plate sur ±0,2 case).
+
+| Capture | Avant (x, y, w) | Après (x, y, w) |
+|---|---|---|
+| 1 | 1070,3, 730,1, 93,5 | 1066,4, 731,6, 94,4 |
+| 2 | 1071,0, 729,7, 93,9 | 1067,6, 731,8, 94,4 |
+| 3 | 1068,6, 729,5, 93,9 | 1067,8, 731,5, 94,4 |
+
+Contrôle visuel : la grille affinée suit les joints des dalles ; l'ancienne était décalée vers le
+haut. Les trois captures donnent la même taille de case (94,4 px).
+
+## Coût (navigateur, capture 2556 × 1179)
+
+| Étape | Avant l'audit | Après |
+|---|---|---|
+| Calage (premier appui, dans un Worker) | 410 ms | 250 ms |
+| Vérification du calage de session (appuis suivants) | 17 ms | 1–2 ms |
+| Détection des ronds | 3 ms | 3–6 ms |
+
+La recherche grossière précalcule, pour chaque taille de grille, les décalages entiers des points ;
+la vérification ne calcule que les quelques milliers de blocs réduits que lisent ses points.
+
+## Observations utiles pour la détection des ronds
 
 - Sous chaque entité, un anneau au sol, centré sur la case : **bleu** pour l'équipe du joueur,
   **rouge orangé** pour les ennemis.

@@ -38,3 +38,7 @@ Les cases colorées étaient dessinées après tout le sol, obstacles compris : 
 ### 2026-12-03 — `environnement` — `npm` refusé par PowerShell sous Windows
 `npm install` : « l'exécution de scripts est désactivée sur ce système » (stratégie d'exécution par défaut, `npm.ps1` bloqué). Sous PowerShell 5.1, `npm.ps1` peut aussi avaler le `--` de `npm run x -- args`.
 **Garde-fou :** donner à l'utilisateur Windows `npm.cmd …`, ou `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` une fois.
+
+### 2026-12-06 — `test-fragile` — Mesure plate autour de l'optimum
+Affinage du calage sur le damier : avec des points fixes au cœur des cases (±0,3), la mesure ne change pas pour un décalage de moins de 0,2 case ; sur les vraies captures, l'affinage semblait marcher (guidé par les joints des dalles), sur la synthèse il ne bougeait pas. Une seule capture de contrôle (grille dessinée sur l'image) a tranché.
+**Garde-fou :** tout affinage a un test de synthèse « départ décalé → retour au pixel près » ; points de lecture répartis sur toute la case (Halton).
