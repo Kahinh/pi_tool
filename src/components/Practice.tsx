@@ -189,6 +189,7 @@ export function Practice({ map, rules, active }: Props) {
   const placement = useMemo(
     () => ({
       player: situation?.player ?? null,
+      allies: [],
       enemies: situation ? [situation.target] : [],
     }),
     [situation],

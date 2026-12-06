@@ -76,11 +76,14 @@ export function App() {
   const onLeftClick = useCallback((cell: Cell) => setPlacement((p) => leftClick(p, cell, !!map && isFloor(map, cell))), []);
   const onRightClick = useCallback((cell: Cell) => setPlacement((p) => rightClick(p, cell, !!map && isFloor(map, cell))), []);
 
+  // Détection faite, joueur pas encore désigné : rien à calculer tant qu'il n'a pas cliqué.
+  const choosePlayer = !placement.player && placement.allies.length > 0;
   const offMap = aims.filter((a) => a.status === 'off-map').map((a) => a.n);
   const notes: string[] = [];
   if (!RULES.ok) notes.push(RULES.error);
   else if (!RULES.rules.validated) notes.push('Règle PI non validée : aucune case à viser.');
   if (map && !map.validated) notes.push('Carte non validée.');
+  if (choosePlayer) notes.push('Clique sur ton personnage.');
   if (offMap.length) notes.push(`Hors carte : ${offMap.join(', ')}`);
   if (aims.some((a) => a.status === 'same')) notes.push('Déviation nulle : viser l’ennemi.');
   // Rappel permanent seulement s'il n'y a pas d'alerte (sinon en infobulle).

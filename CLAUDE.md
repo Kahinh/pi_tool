@@ -9,6 +9,7 @@ Référence : les **invariants** ci-dessous, puis les skills (`.claude/skills/`)
 - **V0** #29 : socle Tauri (#30), harness Claude (#31), CI Windows + `.exe` et mise à jour automatique (#32).
 - **V1-lite** #23 : fenêtre épinglée + raccourci (#24), carte iso + survol (#25), zoom molette (#33), placement clic gauche / droit + Reset (#26), slider PV → déviation (#27), cases à viser numérotées (#28).
 - Mode Practice (#34).
+- Détection des entités par capture de la fenêtre Dofus (branche d'intégration `feature/detection`) : alliés et ennemis posés, joueur désigné au clic, raccourci de capture.
 
 ## Commandes
 
@@ -30,7 +31,7 @@ Le Rust compile sous Linux après installation des bibliothèques GTK ([docs/CON
 ```
 src/features/grid/     # PUR : cases (r, c) au format Pifus, projection iso et inverse (picking), rotations par quarts de tour ; vue / zoom (H6)
 src/features/map/      # PUR : lecture et validation de resources/maps/harebourg.json (H2)
-src/features/placement/# PUR : joueur / ennemis numérotés, clic gauche / droit, Reset (H3)
+src/features/placement/# PUR : joueur / alliés / ennemis numérotés, clic gauche / droit, Reset (H3), placement issu d'une détection
 src/features/pi/       # PUR : tranches de PV, cases à viser (H4, H5)
 src/features/practice/ # PUR : situations jouables au hasard (graine), ligne de vue façon Pifus, score / série (#34)
 src/components/        # React : rendu et interactions uniquement (TitleBar + onglets, MapView, Controls, Practice)
@@ -78,11 +79,11 @@ Les tests ne voient ni un chevauchement, ni un texte illisible. Tout changement 
 
 ## Invariants (ne jamais enfreindre)
 
-1. **Aucune interaction avec le jeu** (CGU Ankama) : pas de lecture d'écran ni de mémoire, pas de sniffing, pas d'injection, aucun clic ni aucune touche envoyés, aucune automatisation. Le raccourci global est observé, jamais envoyé. L'utilisateur place tout à la main.
+1. **Aucune action sur le jeu** (CGU Ankama) : pas de lecture de mémoire, pas de sniffing, pas d'injection, aucun clic ni aucune touche envoyés, aucune automatisation. Le raccourci global est observé, jamais envoyé. **Seule lecture admise** (décision de l'utilisateur, décembre 2026, branche `feature/detection`) : une **capture ponctuelle de la fenêtre Dofus**, déclenchée par l'utilisateur (bouton « Détecter » ou raccourci), analysée en local pour poser alliés et ennemis ; jamais de capture en continu, aucune image envoyée ni conservée, aucune autre zone de l'écran lue. Le joueur est toujours désigné à la main ; sans détection, l'utilisateur place tout à la main.
 2. **Aucune donnée inventée.** Carte et règle PI viennent d'une source citée (`source`) et portent `validated`. Si un fichier est illisible ou `validated: false`, l'interface le dit et n'affiche **aucune case à viser**.
 3. Grille, vue, placement et règle PI = **fonctions pures testées** dans `src/features/`, sans import de Tauri ni de React (règle ESLint).
 4. Une case = `{ r, c }` au format Pifus ; clé `"r,c"`. Une case absente de la carte (hors arène ou trou) ou un obstacle (`4`) ne reçoit jamais de joueur, d'ennemi ni de case à viser affichée comme valide.
-5. Placement : clic gauche = joueur (un seul), clic droit = ennemi ; recliquer retire ; un clic croisé (droit sur le joueur, gauche sur un ennemi) ne fait rien ; numéro d'ennemi = position dans la liste (retirer le 3 fait du 4 le 3, le suivant ajouté prend le dernier numéro + 1). Reset vide les cases sans toucher au slider ni au zoom.
+5. Placement : clic gauche = joueur (un seul), clic droit = ennemi ; recliquer retire ; un clic croisé (droit sur le joueur ou un allié, gauche sur un ennemi) ne fait rien ; numéro d'ennemi = position dans la liste (retirer le 3 fait du 4 le 3, le suivant ajouté prend le dernier numéro + 1). Les alliés viennent de la détection, qui ne désigne **jamais** le joueur : aucune case à viser tant que l'utilisateur n'a pas cliqué (gauche) sur l'un d'eux ; recliquer un autre allié change de joueur, l'ancien redevient allié. Ennemis détectés numérotés dans l'ordre de lecture de l'écran. Reset vide les cases (alliés compris) sans toucher au slider ni au zoom.
 6. Couleurs et tailles via `tokens.css` uniquement ; bleu joueur, rouge ennemi, jaune cible réservés à cet usage.
 7. Fenêtre : toujours au premier plan, masquée jamais détruite (l'état reste en mémoire), fermer = quitter. Permissions Tauri minimales (`capabilities/default.json`), pas de plugin shell, http, opener.
 8. **Réseau : seulement la mise à jour** (#32), côté Rust (`updater.rs`), depuis les Releases GitHub du dépôt (`latest.json` signé, clé publique dans `tauri.conf.json`). Pas de télémétrie, pas de compte, aucune requête depuis la page (CSP `connect-src` inchangée). Ne jamais activer `allowDowngrades`.

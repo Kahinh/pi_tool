@@ -53,6 +53,9 @@
   --pt-obstacle-top: #6f685b;
   --pt-hover: #ffffff;
   --pt-player: #3b82f6;
+  /* Allié détecté, pas encore désigné comme joueur : même famille que le joueur, en retrait. */
+  --pt-ally: #3b82f6;
+  --pt-ally-fill-opacity: 0.35;
   --pt-enemy: #e5484d;
   --pt-target: #f5c518;
   --pt-good: #30a46c;
