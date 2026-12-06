@@ -193,6 +193,15 @@ export interface AutoFitOptions {
 export const MIN_SCORE = 0.35;
 /** Le calage retenu doit dépasser le meilleur calage nettement différent de ce facteur. */
 export const MIN_MARGIN = 1.3;
+/**
+ * Un calage de la session est réutilisé sur une nouvelle capture s'il y garde au moins cette part
+ * de son score d'origine (captures du Comte : 2,3–2,5 pour 2,4 ; autre salle : 0,53).
+ */
+export const REUSE_RATIO = 0.5;
+
+/** Vrai si le calage trouvé avec le score `fitScore` colle encore à `img`. */
+export const stillFits = (img: RgbaImage, map: ArenaMap, cal: Calibration, fitScore: number): boolean =>
+  scoreCalibration(img, map, cal) >= REUSE_RATIO * fitScore;
 
 /**
  * Calage de `map` dans `img`, ou null : image trop petite, arène introuvable, ou calage ambigu

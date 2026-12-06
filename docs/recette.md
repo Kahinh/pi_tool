@@ -73,4 +73,7 @@ Code de capture `cfg(windows)` : jamais exécuté avant cette recette (vérifié
 - [ ] Redimensionner la fenêtre Dofus puis « Auto » : nouveau calage (taille différente dans le message).
 - [ ] Quitter puis relancer pi_tool : le premier « Auto » refait le calage (rien n'est gardé sur disque).
 - [ ] Mise à l'échelle Windows 125 % / 150 % : calage toujours trouvé.
+- [ ] Ronds détectés : chaque rond bleu devient un allié, chaque rond rouge un ennemi numéroté ; noter les manqués (entité active, sélectionnée, derrière un bloc). Un seul allié : cases à viser affichées tout de suite.
+- [ ] Plusieurs alliés : « Clique sur ton personnage », aucune case à viser avant le clic gauche sur l'un d'eux.
+- [ ] Changer de salle sans relancer pi_tool, puis « Auto » : nouveau calage (ou « Arène introuvable »), jamais l'ancien.
 - [ ] Calage juste : à vérifier avec le mode debug (quadrillage superposé au jeu), à venir.
