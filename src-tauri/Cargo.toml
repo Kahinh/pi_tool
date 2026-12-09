@@ -1,6 +1,6 @@
 [package]
 name = "pi-tool"
-version = "1.3.0"
+version = "1.4.0"
 description = "pi_tool — helper PI du Comte Harebourg"
 license = "MIT"
 edition = "2021"
