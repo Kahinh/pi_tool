@@ -82,3 +82,24 @@ export function rightClick(p: Placement, cell: Cell, placeable: boolean): Placem
   if (enemyNumber(p, cell) > 0) return { ...p, enemies: withoutEnemy(p, cell) };
   return { ...p, enemies: [...p.enemies, cell] };
 }
+
+/** Clé d'un placement (comparer deux détections successives sans tenir compte des objets). */
+export const placementKey = (p: Placement): string =>
+  [p.player ? cellKey(p.player) : '', p.allies.map(cellKey).join(';'), p.enemies.map(cellKey).join(';')].join('|');
+
+/**
+ * Identification continue (« Auto » activé) : nouvelle détection `next` appliquée sur le placement
+ * `prev`. Le joueur désigné à la main parmi plusieurs alliés le reste : s'il est encore détecté sur
+ * sa case, ou s'il est le seul allié à avoir bougé (tous les autres alliés à leur place, une seule
+ * case alliée nouvelle). Sinon, aucun joueur : l'utilisateur le désigne à nouveau. La détection ne
+ * choisit donc jamais elle-même entre plusieurs alliés (invariant 5).
+ */
+export function keepPlayer(prev: Placement, next: Placement): Placement {
+  if (next.player || !prev.player) return next;
+  const promote = (cell: Cell): Placement => ({ ...next, player: cell, allies: next.allies.filter((a) => !sameCell(a, cell)) });
+  if (isAlly(next, prev.player)) return promote(prev.player);
+  const others = prev.allies;
+  if (!others.every((a) => isAlly(next, a))) return next;
+  const moved = next.allies.filter((a) => !others.some((o) => sameCell(o, a)));
+  return moved.length === 1 ? promote(moved[0]!) : next;
+}

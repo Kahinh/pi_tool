@@ -1,5 +1,5 @@
-//! Capture ponctuelle de la fenêtre Dofus (invariant 1) : seulement quand l'utilisateur appuie sur
-//! « Auto ». Copie des pixels de l'ÉCRAN à l'emplacement de la zone client de la fenêtre du jeu :
+//! Capture de la fenêtre Dofus (invariant 1) : seulement pendant que l'utilisateur a activé
+//! « Auto » (une capture par passage, jamais deux en même temps, la page cadence les appels). Copie des pixels de l'ÉCRAN à l'emplacement de la zone client de la fenêtre du jeu :
 //! aucun message n'est envoyé au jeu (pas de `PrintWindow`, qui lui demanderait de se dessiner),
 //! aucune touche, aucun clic, aucune mémoire lue. La fenêtre pi_tool est exclue des captures
 //! (`set_content_protected`, `lib.rs`) : posée par-dessus le jeu, elle n'apparaît pas dans l'image.

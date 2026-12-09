@@ -1,6 +1,8 @@
-// Pont « identification automatique » : capture ponctuelle de la fenêtre Dofus (commande Rust
-// `capture_game`, invariant 1). Dans le navigateur (développement), une image choisie à la main
-// la remplace. L'image reste en mémoire le temps de l'analyse, jamais enregistrée.
+// Pont « identification automatique » : capture de la fenêtre Dofus (commande Rust `capture_game`,
+// invariant 1), une par passage tant que « Auto » est activé. Dans le navigateur (développement),
+// une image choisie à la main la remplace, puis est réutilisée aux passages suivants (repli de
+// développement seulement). Dans l'application, l'image reste en mémoire le temps de l'analyse,
+// jamais conservée ni enregistrée.
 import type { RgbaImage } from '../../features/calibration';
 import { IS_TAURI } from './env';
 
@@ -41,9 +43,18 @@ function pickImage(): Promise<RgbaImage> {
   });
 }
 
-/** Capture de la fenêtre Dofus (application) ou image choisie (navigateur). */
-export async function captureGame(): Promise<RgbaImage> {
-  if (!IS_TAURI) return pickImage();
+/** Navigateur : image choisie au premier passage, réutilisée tant que « Auto » reste activé. */
+let devImage: RgbaImage | null = null;
+
+/**
+ * Capture de la fenêtre Dofus (application) ou image choisie (navigateur). `first` : premier
+ * passage depuis l'activation (le navigateur redemande une image).
+ */
+export async function captureGame(first: boolean): Promise<RgbaImage> {
+  if (!IS_TAURI) {
+    if (first || !devImage) devImage = await pickImage();
+    return devImage;
+  }
   const { invoke } = await import('@tauri-apps/api/core');
   return decodeCapture(await invoke<ArrayBuffer>('capture_game'));
 }

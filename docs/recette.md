@@ -76,4 +76,10 @@ Code de capture `cfg(windows)` : jamais exécuté avant cette recette (vérifié
 - [ ] Ronds détectés : chaque rond bleu devient un allié, chaque rond rouge un ennemi numéroté ; noter les manqués (entité active, sélectionnée, derrière un bloc). Un seul allié : cases à viser affichées tout de suite.
 - [ ] Plusieurs alliés : « Clique sur ton personnage », aucune case à viser avant le clic gauche sur l'un d'eux.
 - [ ] Changer de salle sans relancer pi_tool, puis « Auto » : nouveau calage (ou « Arène introuvable »), jamais l'ancien.
+- [ ] Interrupteur « Auto » : « Auto désactivé » au lancement ; un clic → « Auto activé », la carte suit les déplacements en combat (environ une mise à jour par seconde). Un clic → désactivé, plus aucune capture.
+- [ ] « Auto » activé pendant 10 minutes : mémoire de pi_tool (Gestionnaire des tâches) stable, sans hausse continue ; processeur bas. Noter les chiffres.
+- [ ] « Auto » activé, pi_tool masqué (raccourci) : plus de capture (processeur au repos) ; réaffiché : reprise immédiate. Onglet Practice : pause, retour sur Combat : reprise.
+- [ ] « Auto » activé hors combat ou Dofus fermé : désactivé seul après environ 5 s, message « … Auto désactivé. ».
+- [ ] Plusieurs alliés, joueur désigné au clic : il le reste quand seul lui se déplace ; si deux alliés bougent en même temps, « Clique sur ton personnage » revient.
+- [ ] Ennemi ajouté à la main (clic droit) avec « Auto » activé : gardé tant que la détection ne change pas, remplacé ensuite (noter si gênant).
 - [ ] Calage juste : à vérifier avec le mode debug (quadrillage superposé au jeu), à venir.

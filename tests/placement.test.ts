@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sameCell } from '../src/features/grid';
-import { EMPTY_PLACEMENT, enemyNumber, fromDetection, leftClick, rightClick, type Placement } from '../src/features/placement';
+import { EMPTY_PLACEMENT, enemyNumber, fromDetection, keepPlayer, leftClick, placementKey, rightClick, type Placement } from '../src/features/placement';
 
 const A = { r: 0, c: 0 };
 const B = { r: 1, c: 2 };
@@ -107,5 +107,40 @@ describe('alliés (détection) : choisir son personnage', () => {
     const p = fromDetection([A, B, E], [C, D], (cell) => !sameCell(cell, B) && !sameCell(cell, D));
     expect(p.allies).toEqual([A, E]);
     expect(p.enemies).toEqual([C]);
+  });
+});
+
+describe('Auto activé : détections successives', () => {
+  const chosen = leftClick(fromDetection([A, B], [C]), B, true);
+  it('le joueur désigné reste le joueur sur sa case', () => {
+    const p = keepPlayer(chosen, fromDetection([A, B], [D]));
+    expect(p.player).toEqual(B);
+    expect(p.allies).toEqual([A]);
+    expect(p.enemies).toEqual([D]);
+  });
+  it('seul allié à avoir bougé : il reste le joueur', () => {
+    const p = keepPlayer(chosen, fromDetection([A, E], [C]));
+    expect(p.player).toEqual(E);
+    expect(p.allies).toEqual([A]);
+  });
+  it('mouvement ambigu (deux alliés bougent) : plus de joueur, l’utilisateur le redésigne', () => {
+    const p = keepPlayer(chosen, fromDetection([D, E], [C]));
+    expect(p.player).toBeNull();
+    expect(p.allies).toHaveLength(2);
+  });
+  it('joueur disparu, autres alliés immobiles, aucun nouvel allié : plus de joueur', () => {
+    expect(keepPlayer(chosen, fromDetection([A, E, D], [C])).player).toBeNull();
+    expect(keepPlayer({ ...chosen, allies: [A, E] }, fromDetection([A, E], [C])).player).toBeNull();
+  });
+  it('un seul allié détecté : il est le joueur, quoi qu’il arrive', () => {
+    expect(keepPlayer(chosen, fromDetection([E], [C])).player).toEqual(E);
+  });
+  it('aucun joueur désigné avant : la détection telle quelle', () => {
+    const next = fromDetection([A, B], [C]);
+    expect(keepPlayer(fromDetection([A, B], [C]), next)).toBe(next);
+  });
+  it('clé : égale pour deux détections identiques, différente sinon', () => {
+    expect(placementKey(fromDetection([A, B], [C]))).toBe(placementKey(fromDetection([B, A], [C])));
+    expect(placementKey(fromDetection([A, B], [C]))).not.toBe(placementKey(fromDetection([A, B], [D])));
   });
 });
