@@ -2,7 +2,7 @@
 //!
 //! Le Rust ne gère que la fenêtre (toujours au premier plan, position mémorisée), le raccourci
 //! global, la zone de notification, la mise à jour automatique (`updater.rs`, seule sortie réseau),
-//! la capture ponctuelle de la fenêtre Dofus (`capture.rs`, à la demande) et trois réglages
+//! la capture de la fenêtre Dofus (`capture.rs`, pendant « Auto ») et trois réglages
 //! (`settings.rs`). Toute la logique (grille,
 //! placement, PI, entraînement) est en TypeScript pur (`src/features/`). Aucune action sur
 //! le jeu : le raccourci est observé, jamais envoyé.
